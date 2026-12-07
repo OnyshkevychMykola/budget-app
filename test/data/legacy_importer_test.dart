@@ -29,17 +29,18 @@ void main() {
 
   test('preview counts new records and orphans', () async {
     final p = await LegacyImporter(db).preview(backup);
-    expect(p.newAccounts, 4);
+    expect(p.newAccounts, 5);
     expect(p.newCategories, 3);
     expect(p.newTxns, 4); // salTx, cafeTx, removedTx, usdTx
     expect(p.skippedWithoutAccount, 1); // orphan
-    expect(p.newTransfers, 2);
+    expect(p.newTransfers, 3);
     expect(p.existingTxns, 0);
   });
 
   test('apply computes balances in account currency', () async {
     final r = await LegacyImporter(db).apply(backup);
-    expect(r.balances['main'], 2500000 - 35000 - 450000 - 638);
+    expect(r.balances['main'], 2500000 - 35000 - 450000 - 638 - 100000);
+    expect(r.balances['card'], 100000);
     expect(r.balances['usd1'], 10000 - 2000);
     expect(r.balances['btc1'], 161);
     expect(r.balances.containsKey('old'), isFalse);
@@ -47,8 +48,30 @@ void main() {
 
   test('apply total in base converts with imported rates', () async {
     final r = await LegacyImporter(db).apply(backup);
-    // main 2 014 362 + usd 80.00*44.547398431931576 = 356 379 + btc 561
-    expect(r.totalInBase, 2014362 + 356379 + 561);
+    // main 1 914 362 + card 100 000 + usd 80.00*44.547398431931576 = 356 379 + btc 561
+    expect(r.totalInBase, 1914362 + 100000 + 356379 + 561);
+  });
+
+  test('balances reconcile with the old app balance cache', () async {
+    final r = await LegacyImporter(db).apply(backup);
+    expect(r.mismatches, isEmpty);
+  });
+
+  test('a balance that differs from the old app is reported', () async {
+    final b = LegacyBackup(
+      accounts: backup.accounts,
+      categories: backup.categories,
+      txns: backup.txns,
+      transfers: backup.transfers,
+      rates: backup.rates,
+      defaultCurrency: 'UAH',
+      legacyBalances: {...backup.legacyBalances, 'main': 1},
+    );
+    final r = await LegacyImporter(db).apply(b);
+    expect(r.mismatches, hasLength(1));
+    expect(r.mismatches.single.accountUid, 'main');
+    expect(r.mismatches.single.ours, 1914362);
+    expect(r.mismatches.single.legacy, 1);
   });
 
   test('null account currency rows take real currency and amount', () async {
@@ -80,8 +103,8 @@ void main() {
     expect(p2.newAccounts, 0);
     final r2 = await imp.apply(backup);
     expect(await countAll(db, 'txns'), 4);
-    expect(await countAll(db, 'accounts'), 4);
-    expect(r2.balances['main'], 2500000 - 35000 - 450000 - 638);
+    expect(await countAll(db, 'accounts'), 5);
+    expect(r2.balances['main'], 2500000 - 35000 - 450000 - 638 - 100000);
   });
 
   test('icons are mapped; account icon keys stored', () async {

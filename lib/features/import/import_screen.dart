@@ -11,6 +11,7 @@ import '../../core/money/money_format.dart';
 import '../../data/legacy/legacy_importer.dart';
 import '../../data/legacy/legacy_reader.dart';
 import '../../providers.dart';
+import 'mismatch_card.dart';
 
 class ImportScreen extends ConsumerStatefulWidget {
   const ImportScreen({super.key});
@@ -122,6 +123,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final summary = ref.watch(balancesProvider).value;
     return [
       const Text('Імпорт завершено', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 8),
+      if (r.mismatches.isNotEmpty && summary != null)
+        MismatchCard(
+          mismatches: r.mismatches,
+          titles: {for (final (a, _) in summary.accounts) a.uid: a.title},
+          currencies: {for (final (a, _) in summary.accounts) a.uid: a.currencyCode},
+        )
+      else if (r.mismatches.isEmpty)
+        const Text('Баланси збігаються зі старим застосунком.', style: TextStyle(color: AppColors.accentText)),
       const SizedBox(height: 8),
       if (summary != null) ...[
         for (final (a, balance) in summary.accounts)

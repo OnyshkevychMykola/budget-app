@@ -153,14 +153,18 @@ LegacyBackup _read(Database db) {
 
   final transfers = db.select('select * from `transfer`').map((r) {
     final uid = r['uid'] as String;
+    // Same-currency transfers store only the sender side: the receiver gets
+    // the same amount in the same currency.
+    final fromCur = _str(r['fromCurrencyCode'], 'UAH');
+    final fromAmount = _int(r['fromAmount']);
     return LegacyTransfer(
       uid: uid,
       created: _str(r['created']),
       modified: _str(r['modified']),
-      fromAmount: _int(r['fromAmount']),
-      fromCurrencyCode: _str(r['fromCurrencyCode'], 'UAH'),
-      toAmount: _int(r['toAmount']),
-      toCurrencyCode: _str(r['toCurrencyCode'], 'UAH'),
+      fromAmount: fromAmount,
+      fromCurrencyCode: fromCur,
+      toAmount: r['toAmount'] is num ? (r['toAmount'] as num).toInt() : fromAmount,
+      toCurrencyCode: r['toCurrencyCode'] as String? ?? fromCur,
       date: _str(r['date']),
       comment: _str(r['comment']),
       isRemoved: _bool(r['isRemoved']),
@@ -184,7 +188,15 @@ LegacyBackup _read(Database db) {
     if (row.isNotEmpty && row.first['value'] is String) defaultCurrency = row.first['value'] as String;
   }
 
+  final legacyBalances = tables.contains('account_balance')
+      ? {
+          for (final r in db.select('select uid, value from account_balance'))
+            if (r['value'] is num) r['uid'] as String: (r['value'] as num).toInt(),
+        }
+      : const <String, int>{};
+
   return LegacyBackup(
+    legacyBalances: legacyBalances,
     accounts: accounts.toList(),
     categories: categories.toList(),
     txns: txns.toList(),

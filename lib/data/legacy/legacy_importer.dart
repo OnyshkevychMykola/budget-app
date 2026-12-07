@@ -22,10 +22,25 @@ class ImportPreview {
   final int newTxns, existingTxns, newTransfers, existingTransfers, skippedWithoutAccount;
 }
 
+/// An account whose computed balance differs from the old app's cache.
+class BalanceMismatch {
+  const BalanceMismatch({required this.accountUid, required this.ours, required this.legacy});
+  final String accountUid;
+  final int ours, legacy;
+}
+
 class ImportResult {
-  const ImportResult({required this.counts, required this.balances, required this.totalInBase});
+  const ImportResult({
+    required this.counts,
+    required this.balances,
+    required this.totalInBase,
+    this.mismatches = const [],
+  });
 
   final ImportPreview counts;
+
+  /// Non-removed accounts whose balance disagrees with the old app.
+  final List<BalanceMismatch> mismatches;
 
   /// Balance per non-removed account, in the account's currency minor units.
   final Map<String, int> balances;
@@ -90,7 +105,7 @@ class LegacyImporter {
             mode: InsertMode.insertOrIgnore,
           );
     });
-    return _summary(counts);
+    return _summary(counts, b.legacyBalances);
   }
 
   Future<Set<String>> _uids(String table) async =>
@@ -191,7 +206,7 @@ class LegacyImporter {
         isRemoved: Value(t.isRemoved),
       );
 
-  Future<ImportResult> _summary(ImportPreview counts) async {
+  Future<ImportResult> _summary(ImportPreview counts, Map<String, int> legacy) async {
     final accounts = await (db.select(db.accounts)..where((a) => a.isRemoved.not())).get();
     final txns = await db.select(db.txns).get();
     final transfers = await db.select(db.transfers).get();
@@ -232,6 +247,11 @@ class LegacyImporter {
     );
     final rateMap = {for (final r in rates) r.fromCode: r.value};
     final total = totalInBase(balances, accRecs, base, (code) => rateMap[code] ?? 0);
-    return ImportResult(counts: counts, balances: balances, totalInBase: total);
+    final mismatches = [
+      for (final a in accounts)
+        if (legacy.containsKey(a.uid) && legacy[a.uid] != balances[a.uid])
+          BalanceMismatch(accountUid: a.uid, ours: balances[a.uid] ?? 0, legacy: legacy[a.uid]!),
+    ];
+    return ImportResult(counts: counts, balances: balances, totalInBase: total, mismatches: mismatches);
   }
 }

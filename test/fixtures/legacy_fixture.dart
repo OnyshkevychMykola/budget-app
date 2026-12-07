@@ -82,6 +82,7 @@ void _fill(Database db, {required bool withTransfers}) {
   account('main', 'Головний', 'cash', 'UAH');
   account('usd1', 'Долари', 'dollar', 'USD');
   account('btc1', 'Біткоїн', 'bitcoin', 'ct:BTC');
+  account('card', 'Картка', 'payment', 'UAH');
   account('old', 'Старий', 'cash', 'UAH', removed: 1);
 
   void category(String uid, String type, String title, String icon) => db.execute(
@@ -120,7 +121,7 @@ void _fill(Database db, {required bool withTransfers}) {
   link('Transaction', 'orphan', 'Category', 'cafe1');
 
   if (withTransfers) {
-    void transfer(String uid, int fromAmt, String fromCur, int toAmt, String toCur) => db.execute(
+    void transfer(String uid, int fromAmt, String fromCur, int? toAmt, String? toCur) => db.execute(
         'INSERT INTO `transfer` VALUES (?,?,?,?,?,?,?,?,?,0)',
         [uid, _t, _t, fromAmt, fromCur, toAmt, toCur, '2026-12-01', '']);
     transfer('trUsd', 450000, 'UAH', 10000, 'USD');
@@ -129,6 +130,16 @@ void _fill(Database db, {required bool withTransfers}) {
     link('Transfer', 'trUsd', 'ToAccount', 'usd1');
     link('Transfer', 'trBtc', 'FromAccount', 'main');
     link('Transfer', 'trBtc', 'ToAccount', 'btc1');
+    // Same-currency transfers store only the sender side (21 real rows).
+    transfer('trSame', 100000, 'UAH', null, null);
+    link('Transfer', 'trSame', 'FromAccount', 'main');
+    link('Transfer', 'trSame', 'ToAccount', 'card');
+  }
+
+  // The old app's cached balances (what its Accounts screen shows).
+  db.execute('CREATE TABLE `account_balance` (`uid` TEXT PRIMARY KEY, `value` INTEGER)');
+  for (final (uid, v) in [('main', 1914362), ('usd1', 8000), ('btc1', 161), ('card', 100000), ('old', 0)]) {
+    db.execute('INSERT INTO account_balance VALUES (?,?)', [uid, v]);
   }
 
   db.execute('INSERT INTO rates VALUES (?,?,?,?)', ['USD', 'UAH', _t, 44.547398431931576]);

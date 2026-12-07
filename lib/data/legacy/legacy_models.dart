@@ -151,6 +151,7 @@ class LegacyBackup {
     required this.transfers,
     required this.rates,
     required this.defaultCurrency,
+    this.legacyBalances = const {},
   });
 
   final List<LegacyAccount> accounts;
@@ -160,6 +161,10 @@ class LegacyBackup {
   final List<LegacyRate> rates;
   final String defaultCurrency;
 
+  /// The old app's cached balance per account uid (table `account_balance`),
+  /// in the account currency's minor units. Empty when the table is absent.
+  final Map<String, int> legacyBalances;
+
   /// Copy with [t] appended to [txns].
   LegacyBackup copyWithTxn(LegacyTxn t) => LegacyBackup(
         accounts: accounts,
@@ -168,5 +173,6 @@ class LegacyBackup {
         transfers: transfers,
         rates: rates,
         defaultCurrency: defaultCurrency,
+        legacyBalances: legacyBalances,
       );
 }

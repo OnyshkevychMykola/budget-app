@@ -16,10 +16,10 @@ void main() {
 
   test('reads accounts, categories, transactions, transfers and rates', () async {
     final b = await readLegacyBackup(buildLegacyBackup(), tempDir: tmp);
-    expect(b.accounts, hasLength(4));
+    expect(b.accounts, hasLength(5));
     expect(b.categories, hasLength(3));
     expect(b.txns, hasLength(5));
-    expect(b.transfers, hasLength(2));
+    expect(b.transfers, hasLength(3));
     expect(b.rates.map((r) => '${r.from}>${r.to}'), containsAll(['USD>UAH', 'ct:BTC>UAH']));
     expect(b.defaultCurrency, 'UAH');
   });
@@ -46,6 +46,20 @@ void main() {
     expect(b.txns.firstWhere((t) => t.uid == 'removedTx').isRemoved, isTrue);
     expect(b.accounts.firstWhere((a) => a.uid == 'old').isRemoved, isTrue);
     expect(b.accounts.firstWhere((a) => a.uid == 'main').color, 4288394894);
+  });
+
+  test('same-currency transfer takes the sender amount and currency', () async {
+    final b = await readLegacyBackup(buildLegacyBackup(), tempDir: tmp);
+    final t = b.transfers.firstWhere((t) => t.uid == 'trSame');
+    expect(t.toAmount, 100000);
+    expect(t.toCurrencyCode, 'UAH');
+    expect(t.toAccountUid, 'card');
+  });
+
+  test('reads the old app balance cache', () async {
+    final b = await readLegacyBackup(buildLegacyBackup(), tempDir: tmp);
+    expect(b.legacyBalances['main'], 1914362);
+    expect(b.legacyBalances['card'], 100000);
   });
 
   test('cleans up extracted files', () async {
