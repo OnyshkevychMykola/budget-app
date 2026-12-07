@@ -1,0 +1,134 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:obr_budget/data/db/app_database.dart';
+import 'package:obr_budget/data/legacy/icon_map.dart';
+import 'package:obr_budget/data/legacy/legacy_importer.dart';
+import 'package:obr_budget/data/legacy/legacy_reader.dart';
+
+import '../fixtures/legacy_fixture.dart';
+
+Future<int> countRows(AppDatabase db, String table) async =>
+    (await db.customSelect('select count(*) c from $table where is_removed = 0').getSingle()).read<int>('c');
+
+Future<int> countAll(AppDatabase db, String table) async =>
+    (await db.customSelect('select count(*) c from $table').getSingle()).read<int>('c');
+
+void main() {
+  late AppDatabase db;
+  late LegacyBackup backup;
+
+  setUpAll(() async {
+    final tmp = Directory.systemTemp.createTempSync('importer_test');
+    backup = await readLegacyBackup(buildLegacyBackup(), tempDir: tmp);
+    tmp.deleteSync(recursive: true);
+  });
+  setUp(() => db = AppDatabase(NativeDatabase.memory()));
+  tearDown(() => db.close());
+
+  test('preview counts new records and orphans', () async {
+    final p = await LegacyImporter(db).preview(backup);
+    expect(p.newAccounts, 4);
+    expect(p.newCategories, 3);
+    expect(p.newTxns, 4); // salTx, cafeTx, removedTx, usdTx
+    expect(p.skippedWithoutAccount, 1); // orphan
+    expect(p.newTransfers, 2);
+    expect(p.existingTxns, 0);
+  });
+
+  test('apply computes balances in account currency', () async {
+    final r = await LegacyImporter(db).apply(backup);
+    expect(r.balances['main'], 2500000 - 35000 - 450000 - 638);
+    expect(r.balances['usd1'], 10000 - 2000);
+    expect(r.balances['btc1'], 161);
+    expect(r.balances.containsKey('old'), isFalse);
+  });
+
+  test('apply total in base converts with imported rates', () async {
+    final r = await LegacyImporter(db).apply(backup);
+    // main 2 014 362 + usd 80.00*44.547398431931576 = 356 379 + btc 561
+    expect(r.totalInBase, 2014362 + 356379 + 561);
+  });
+
+  test('null account currency rows take real currency and amount', () async {
+    await LegacyImporter(db).apply(backup);
+    final usd = await (db.select(db.txns)..where((t) => t.uid.equals('usdTx'))).getSingle();
+    expect(usd.accountCurrencyCode, 'USD');
+    expect(usd.amountInAccountCurrency, 2000);
+    expect(usd.realCurrencyCode, isNull);
+    expect(usd.amountInRealCurrency, isNull);
+    expect(usd.amountInDefaultCurrency, 8909);
+    expect(usd.accountUid, 'usd1');
+    expect(usd.categoryUid, 'cafe1');
+  });
+
+  test('removed legacy records stay removed', () async {
+    await LegacyImporter(db).apply(backup);
+    final rm = await (db.select(db.txns)..where((t) => t.uid.equals('removedTx'))).getSingle();
+    expect(rm.isRemoved, isTrue);
+    expect(await countRows(db, 'txns'), 3);
+    expect(await countAll(db, 'txns'), 4);
+  });
+
+  test('second import of the same backup changes nothing', () async {
+    final imp = LegacyImporter(db);
+    await imp.apply(backup);
+    final p2 = await imp.preview(backup);
+    expect(p2.newTxns, 0);
+    expect(p2.existingTxns, 4);
+    expect(p2.newAccounts, 0);
+    final r2 = await imp.apply(backup);
+    expect(await countAll(db, 'txns'), 4);
+    expect(await countAll(db, 'accounts'), 4);
+    expect(r2.balances['main'], 2500000 - 35000 - 450000 - 638);
+  });
+
+  test('icons are mapped; account icon keys stored', () async {
+    await LegacyImporter(db).apply(backup);
+    final main = await (db.select(db.accounts)..where((a) => a.uid.equals('main'))).getSingle();
+    expect(main.icon, mapLegacyIcon('cash'));
+    expect(main.color, 4288394894);
+  });
+
+  test('rates and default currency are imported', () async {
+    await LegacyImporter(db).apply(backup);
+    final rate = await (db.select(db.rates)..where((r) => r.fromCode.equals('USD'))).getSingle();
+    expect(rate.value, 44.547398431931576);
+    expect(rate.source, 'import');
+    final s = await (db.select(db.settings)..where((s) => s.key.equals('defaultCurrency'))).getSingle();
+    expect(s.value, 'UAH');
+  });
+
+  test('a corrupt record aborts the whole import and leaves the db empty', () async {
+    final broken = backup.copyWithTxn(backup.txns.first.copyWith(
+      uid: 'bad',
+      accountCurrencyCode: null,
+      amountInAccountCurrency: null,
+      amountInRealCurrency: null,
+    ));
+    await expectLater(LegacyImporter(db).apply(broken), throwsA(isA<LegacyBackupException>()));
+    expect(await countAll(db, 'accounts'), 0);
+    expect(await countAll(db, 'txns'), 0);
+  });
+
+  group('mapLegacyIcon', () {
+    const legacy = [
+      'return', 'education', 'skiing', 'bill', 'present', 'sale', 'sport', 'funicular', 'bank', 'tennis',
+      'brush', 'basket', 'family', 'percent', 'parachute', 'clothes', 'rent', 'heart', 'parking', 'money',
+      'piggy_bank', 'prepaid', 'washer', 'pets', 'cafe', 'mobile', 'school_alt', 'home', 'payment',
+      'purse', 'transport', 'products', 'love', 'cash', 'online_wallet', 'binance_usd', 'dollar', 'euro',
+      'british_pound', 'safe', 'ethereum', 'bitcoin', 'solano',
+    ];
+    test('every known legacy icon maps to a real icon', () {
+      for (final n in legacy) {
+        expect(mapLegacyIcon(n), isNot('question'), reason: n);
+        expect(iconKeys.contains(mapLegacyIcon(n)), isTrue, reason: n);
+      }
+    });
+    test('other and unknown map to question', () {
+      expect(mapLegacyIcon('other'), 'question');
+      expect(mapLegacyIcon('definitely_unknown'), 'question');
+    });
+  });
+}
