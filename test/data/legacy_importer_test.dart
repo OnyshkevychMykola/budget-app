@@ -6,6 +6,7 @@ import 'package:obr_budget/data/db/app_database.dart';
 import 'package:obr_budget/data/legacy/icon_map.dart';
 import 'package:obr_budget/data/legacy/legacy_importer.dart';
 import 'package:obr_budget/data/legacy/legacy_reader.dart';
+import 'package:obr_budget/data/repo/summary.dart';
 
 import '../fixtures/legacy_fixture.dart';
 
@@ -55,6 +56,32 @@ void main() {
   test('balances reconcile with the old app balance cache', () async {
     final r = await LegacyImporter(db).apply(backup);
     expect(r.mismatches, isEmpty);
+  });
+
+  test('import total equals the accounts screen total, archived accounts included the same way', () async {
+    final b = LegacyBackup(
+      accounts: const [
+        LegacyAccount(uid: 'act', created: 'c', modified: 'm', title: 'Активний', icon: 'cash', color: 1, currencyCode: 'UAH'),
+        LegacyAccount(
+            uid: 'arc', created: 'c', modified: 'm', title: 'Архівний', icon: 'cash', color: 1, currencyCode: 'UAH', isActive: false),
+      ],
+      categories: const [],
+      txns: const [
+        LegacyTxn(uid: 't1', created: 'c', modified: 'm', type: 'Income', date: '2026-12-01', amountInDefaultCurrency: 100,
+            amountInAccountCurrency: 100, accountCurrencyCode: 'UAH', accountUid: 'act'),
+        LegacyTxn(uid: 't2', created: 'c', modified: 'm', type: 'Income', date: '2026-12-01', amountInDefaultCurrency: 500000,
+            amountInAccountCurrency: 500000, accountCurrencyCode: 'UAH', accountUid: 'arc'),
+      ],
+      transfers: const [],
+      rates: const [],
+      defaultCurrency: 'UAH',
+      legacyBalances: const {'act': 100, 'arc': 1},
+    );
+    final r = await LegacyImporter(db).apply(b);
+    final s = await computeSummary(db);
+    expect(r.totalInBase, s.totalInBase);
+    expect(r.mismatches.single.title, 'Архівний');
+    expect(r.mismatches.single.currencyCode, 'UAH');
   });
 
   test('a balance that differs from the old app is reported', () async {

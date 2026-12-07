@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons.dart';
 import '../../app/theme.dart';
+import '../../core/money/currency.dart';
 import '../../core/money/money_format.dart';
 import '../../data/repo/accounts_repo.dart';
 import '../../providers.dart';
@@ -51,6 +52,13 @@ class _List extends StatelessWidget {
             style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w600, color: AppColors.text),
           ),
         ),
+        if (s.missingRates.isNotEmpty)
+          Center(
+            child: Text(
+              missingRatesLabel(s.missingRates),
+              style: const TextStyle(fontSize: 15, color: AppColors.error),
+            ),
+          ),
         const SizedBox(height: 24),
         for (final (a, balance) in s.accounts)
           Card(
@@ -69,6 +77,10 @@ class _List extends StatelessWidget {
     );
   }
 }
+
+/// `без курсу: ETH, SOL` — currencies left out of the total.
+String missingRatesLabel(Set<String> codes) =>
+    'без курсу: ${(codes.map((c) => CurrencyRegistry.of(c).symbol).toList()..sort()).join(', ')}';
 
 class _Empty extends ConsumerWidget {
   const _Empty();

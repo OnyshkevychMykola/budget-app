@@ -60,6 +60,15 @@ void main() {
     expect(totalInBase(bal, [a, bRemoved, c], 'UAH', rate), 2243561);
   });
 
+  test('a currency without a rate is reported, not counted as zero', () {
+    const eth = AccountRec(uid: 'E', currencyCode: 'ct:ETH');
+    final bal = {'A': 100, 'E': 5};
+    final missing = <String>{};
+    final total = totalInBase(bal, [a, eth], 'UAH', (c) => c == 'UAH' ? 1 : null, missingRates: missing);
+    expect(total, 100);
+    expect(missing, {'ct:ETH'});
+  });
+
   test('category totals sum base amounts in period, excluding removed', () {
     final week = periodFor(PeriodKind.week, DateTime(2026, 12, 7));
     final totals = categoryTotals([...txns, tx('A', 'Expense', 500, inBase: 700)], 'Expense', week);

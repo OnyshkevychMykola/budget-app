@@ -8,9 +8,9 @@ void main() {
     await t.pumpWidget(const MaterialApp(
       home: Scaffold(
         body: MismatchCard(
-          mismatches: [BalanceMismatch(accountUid: 'a', ours: -2850200, legacy: 10209800)],
-          titles: {'a': 'Готівка гривень'},
-          currencies: {'a': 'UAH'},
+          mismatches: [
+            BalanceMismatch(accountUid: 'a', title: 'Готівка гривень', currencyCode: 'UAH', ours: -2850200, legacy: 10209800),
+          ],
         ),
       ),
     ));

@@ -78,18 +78,31 @@ Map<String, int> accountBalances(List<AccountRec> accounts, List<TxnRec> txns, L
 }
 
 /// Sum of [balances] converted to [base], skipping removed accounts and
-/// accounts excluded from the total.
+/// accounts excluded from the total. A non-zero balance in a currency with
+/// no rate is left out and its code added to [missingRates], never counted
+/// as zero silently.
 int totalInBase(
   Map<String, int> balances,
   List<AccountRec> accounts,
   String base,
-  double Function(String code) rateToBase,
-) {
+  double? Function(String code) rateToBase, {
+  Set<String>? missingRates,
+}) {
   var total = 0;
   for (final a in accounts) {
     if (a.isRemoved || a.ignoreInBalance) continue;
     final v = balances[a.uid] ?? 0;
-    total += a.currencyCode == base ? v : convertMinor(v, a.currencyCode, base, rateToBase(a.currencyCode));
+    if (a.currencyCode == base) {
+      total += v;
+      continue;
+    }
+    if (v == 0) continue;
+    final rate = rateToBase(a.currencyCode);
+    if (rate == null) {
+      missingRates?.add(a.currencyCode);
+      continue;
+    }
+    total += convertMinor(v, a.currencyCode, base, rate);
   }
   return total;
 }

@@ -7,11 +7,9 @@ import '../../data/legacy/legacy_importer.dart';
 /// Warns about accounts whose imported balance differs from what the old
 /// app showed (its `account_balance` cache).
 class MismatchCard extends StatelessWidget {
-  const MismatchCard({super.key, required this.mismatches, required this.titles, required this.currencies});
+  const MismatchCard({super.key, required this.mismatches});
 
   final List<BalanceMismatch> mismatches;
-  final Map<String, String> titles;
-  final Map<String, String> currencies;
 
   @override
   Widget build(BuildContext context) {
@@ -31,11 +29,8 @@ class MismatchCard extends StatelessWidget {
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                title: Text(titles[m.accountUid] ?? m.accountUid),
-                subtitle: Text(
-                  'тут ${formatMoney(m.ours, currencies[m.accountUid] ?? 'UAH')} · '
-                  'було ${formatMoney(m.legacy, currencies[m.accountUid] ?? 'UAH')}',
-                ),
+                title: Text(m.title),
+                subtitle: Text('тут ${formatMoney(m.ours, m.currencyCode)} · було ${formatMoney(m.legacy, m.currencyCode)}'),
               ),
           ],
         ),

@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
-import '../../core/balance/balance.dart';
 import '../db/app_database.dart';
+import '../repo/summary.dart';
 import 'icon_map.dart';
 import 'legacy_models.dart';
 
@@ -24,8 +24,14 @@ class ImportPreview {
 
 /// An account whose computed balance differs from the old app's cache.
 class BalanceMismatch {
-  const BalanceMismatch({required this.accountUid, required this.ours, required this.legacy});
-  final String accountUid;
+  const BalanceMismatch({
+    required this.accountUid,
+    required this.title,
+    required this.currencyCode,
+    required this.ours,
+    required this.legacy,
+  });
+  final String accountUid, title, currencyCode;
   final int ours, legacy;
 }
 
@@ -34,8 +40,12 @@ class ImportResult {
     required this.counts,
     required this.balances,
     required this.totalInBase,
+    this.missingRates = const {},
     this.mismatches = const [],
   });
+
+  /// Currencies with money but no rate; left out of [totalInBase].
+  final Set<String> missingRates;
 
   final ImportPreview counts;
 
@@ -207,51 +217,24 @@ class LegacyImporter {
       );
 
   Future<ImportResult> _summary(ImportPreview counts, Map<String, int> legacy) async {
-    final accounts = await (db.select(db.accounts)..where((a) => a.isRemoved.not())).get();
-    final txns = await db.select(db.txns).get();
-    final transfers = await db.select(db.transfers).get();
-    final base = (await (db.select(db.settings)..where((s) => s.key.equals('defaultCurrency'))).getSingleOrNull())
-            ?.value ??
-        'UAH';
-    final rates = await (db.select(db.rates)..where((r) => r.toCode.equals(base))).get();
-
-    final accRecs = [
-      for (final a in accounts)
-        AccountRec(uid: a.uid, currencyCode: a.currencyCode, ignoreInBalance: a.ignoreInBalance),
-    ];
-    final balances = accountBalances(
-      accRecs,
-      [
-        for (final t in txns)
-          TxnRec(
-            accountUid: t.accountUid,
-            type: t.type,
-            amountInAccountCurrency: t.amountInAccountCurrency,
-            amountInDefaultCurrency: t.amountInDefaultCurrency,
-            categoryUid: t.categoryUid,
-            date: t.date,
-            isRemoved: t.isRemoved,
-          ),
-      ],
-      [
-        for (final t in transfers)
-          TransferRec(
-            fromAccountUid: t.fromAccountUid,
-            toAccountUid: t.toAccountUid,
-            fromAmount: t.fromAmount,
-            toAmount: t.toAmount,
-            date: t.date,
-            isRemoved: t.isRemoved,
-          ),
-      ],
-    );
-    final rateMap = {for (final r in rates) r.fromCode: r.value};
-    final total = totalInBase(balances, accRecs, base, (code) => rateMap[code] ?? 0);
+    final s = await computeSummary(db);
     final mismatches = [
-      for (final a in accounts)
-        if (legacy.containsKey(a.uid) && legacy[a.uid] != balances[a.uid])
-          BalanceMismatch(accountUid: a.uid, ours: balances[a.uid] ?? 0, legacy: legacy[a.uid]!),
+      for (final a in s.allAccounts)
+        if (legacy.containsKey(a.uid) && legacy[a.uid] != s.allBalances[a.uid])
+          BalanceMismatch(
+            accountUid: a.uid,
+            title: a.title,
+            currencyCode: a.currencyCode,
+            ours: s.allBalances[a.uid] ?? 0,
+            legacy: legacy[a.uid]!,
+          ),
     ];
-    return ImportResult(counts: counts, balances: balances, totalInBase: total, mismatches: mismatches);
+    return ImportResult(
+      counts: counts,
+      balances: s.allBalances,
+      totalInBase: s.totalInBase,
+      missingRates: s.missingRates,
+      mismatches: mismatches,
+    );
   }
 }

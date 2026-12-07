@@ -44,6 +44,20 @@ void main() {
     await disposeApp(t, db);
   });
 
+  testWidgets('a currency without a rate is shown next to the total', (t) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    await t.runAsync(() async {
+      await db.into(db.accounts).insert(AccountsCompanion.insert(
+          uid: 'e1', created: t0, modified: t0, title: 'Ефір', icon: 'currencyEth', color: 0xFF9BB38C, currencyCode: 'ct:ETH'));
+      await db.into(db.transfers).insert(TransfersCompanion.insert(
+          uid: 'o1', created: t0, modified: t0, toAccountUid: 'e1', fromAmount: 5, fromCurrencyCode: 'ct:ETH',
+          toAmount: 5, toCurrencyCode: 'ct:ETH', date: '2026-12-01'));
+    });
+    await pumpApp(t, db);
+    expect(find.text('без курсу: ETH'), findsOneWidget);
+    await disposeApp(t, db);
+  });
+
   testWidgets('empty database offers import and fresh start', (t) async {
     final db = AppDatabase(NativeDatabase.memory());
     await pumpApp(t, db);
