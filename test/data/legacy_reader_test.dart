@@ -48,11 +48,12 @@ void main() {
     expect(b.accounts.firstWhere((a) => a.uid == 'main').color, 4288394894);
   });
 
-  test('same-currency transfer takes the sender amount and currency', () async {
+  test('same-currency transfer keeps the receiver side empty, as stored', () async {
     final b = await readLegacyBackup(buildLegacyBackup(), tempDir: tmp);
     final t = b.transfers.firstWhere((t) => t.uid == 'trSame');
-    expect(t.toAmount, 100000);
-    expect(t.toCurrencyCode, 'UAH');
+    expect(t.toAmount, isNull);
+    expect(t.toCurrencyCode, isNull);
+    expect(t.fromAmount, 100000);
     expect(t.toAccountUid, 'card');
   });
 

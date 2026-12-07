@@ -86,6 +86,7 @@ class LegacyImporter {
 
   Future<ImportResult> apply(LegacyBackup b) async {
     final counts = await preview(b);
+    final currencyOf = {for (final a in b.accounts) a.uid: a.currencyCode};
     await db.transaction(() async {
       for (final a in b.accounts) {
         await _upsert(db.accounts, a.uid, a.modified, _account(a));
@@ -95,11 +96,11 @@ class LegacyImporter {
       }
       for (final t in b.txns) {
         if (t.accountUid == null) continue;
-        await _upsert(db.txns, t.uid, t.modified, _txn(t));
+        await _upsert(db.txns, t.uid, t.modified, _txn(t, currencyOf[t.accountUid]));
       }
       for (final t in b.transfers) {
         if (t.toAccountUid == null) continue;
-        await _upsert(db.transfers, t.uid, t.modified, _transfer(t));
+        await _upsert(db.transfers, t.uid, t.modified, _transfer(t, currencyOf));
       }
       for (final r in b.rates) {
         await db.into(db.rates).insertOnConflictUpdate(RatesCompanion.insert(
@@ -165,7 +166,7 @@ class LegacyImporter {
         isRemoved: Value(c.isRemoved),
       );
 
-  TxnsCompanion _txn(LegacyTxn t) {
+  TxnsCompanion _txn(LegacyTxn t, String? accountCurrency) {
     String accCur;
     int accAmount;
     String? realCur = t.realCurrencyCode;
@@ -183,6 +184,13 @@ class LegacyImporter {
     } else {
       throw LegacyBackupException('Пошкоджена операція ${t.uid}: немає суми.');
     }
+    if (t.amountInDefaultCurrency == null) {
+      throw LegacyBackupException('Пошкоджена операція ${t.uid}: немає суми в основній валюті.');
+    }
+    if (accountCurrency != null && accCur != accountCurrency) {
+      throw LegacyBackupException(
+          'Пошкоджена операція ${t.uid}: валюта $accCur не збігається з валютою рахунку $accountCurrency.');
+    }
     return TxnsCompanion.insert(
       uid: t.uid,
       created: t.created,
@@ -195,26 +203,48 @@ class LegacyImporter {
       accountCurrencyCode: accCur,
       amountInRealCurrency: Value(realAmount),
       realCurrencyCode: Value(realCur),
-      amountInDefaultCurrency: t.amountInDefaultCurrency,
+      amountInDefaultCurrency: t.amountInDefaultCurrency!,
       comment: Value(t.comment),
       isRemoved: Value(t.isRemoved),
     );
   }
 
-  TransfersCompanion _transfer(LegacyTransfer t) => TransfersCompanion.insert(
-        uid: t.uid,
-        created: t.created,
-        modified: t.modified,
-        fromAccountUid: Value(t.fromAccountUid),
-        toAccountUid: t.toAccountUid!,
-        fromAmount: t.fromAmount,
-        fromCurrencyCode: t.fromCurrencyCode,
-        toAmount: t.toAmount,
-        toCurrencyCode: t.toCurrencyCode,
-        date: t.date,
-        comment: Value(t.comment),
-        isRemoved: Value(t.isRemoved),
-      );
+  /// Resolves the old app's same-currency shorthand (receiver side empty)
+  /// and refuses anything that cannot be a real transfer.
+  TransfersCompanion _transfer(LegacyTransfer t, Map<String, String> currencyOf) {
+    LegacyBackupException bad(String why) => LegacyBackupException('Пошкоджений переказ ${t.uid}: $why.');
+    final fromAmount = t.fromAmount ?? (throw bad('немає суми відправника'));
+    final fromCur = t.fromCurrencyCode ??
+        (t.fromAccountUid != null ? currencyOf[t.fromAccountUid] : null) ??
+        (throw bad('немає валюти відправника'));
+    final toAccountCur = currencyOf[t.toAccountUid];
+    int toAmount;
+    String toCur;
+    if (t.toAmount != null) {
+      toAmount = t.toAmount!;
+      toCur = t.toCurrencyCode ?? toAccountCur ?? fromCur;
+    } else {
+      if (toAccountCur != null && toAccountCur != fromCur) {
+        throw bad('немає суми отримувача для переказу $fromCur → $toAccountCur');
+      }
+      toAmount = fromAmount;
+      toCur = fromCur;
+    }
+    return TransfersCompanion.insert(
+      uid: t.uid,
+      created: t.created,
+      modified: t.modified,
+      fromAccountUid: Value(t.fromAccountUid),
+      toAccountUid: t.toAccountUid!,
+      fromAmount: fromAmount,
+      fromCurrencyCode: fromCur,
+      toAmount: toAmount,
+      toCurrencyCode: toCur,
+      date: t.date,
+      comment: Value(t.comment),
+      isRemoved: Value(t.isRemoved),
+    );
+  }
 
   Future<ImportResult> _summary(ImportPreview counts, Map<String, int> legacy) async {
     final s = await computeSummary(db);

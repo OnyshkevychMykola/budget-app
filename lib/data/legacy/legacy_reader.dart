@@ -80,6 +80,7 @@ void _checkTables(Database db) {
 
 bool _bool(Object? v) => v == 1 || v == true;
 int _int(Object? v, [int fallback = 0]) => v is int ? v : (v is num ? v.toInt() : fallback);
+int? _intOrNull(Object? v) => v is num ? v.toInt() : null;
 String _str(Object? v, [String fallback = '']) => v?.toString() ?? fallback;
 
 /// entityUid -> otherUid for live links of one (entityType, otherType),
@@ -139,7 +140,7 @@ LegacyBackup _read(Database db) {
       modified: _str(r['modified']),
       type: _str(r['type'], 'Expense'),
       date: _str(r['date']),
-      amountInDefaultCurrency: _int(r['amountInDefaultCurrency']),
+      amountInDefaultCurrency: _intOrNull(r['amountInDefaultCurrency']),
       amountInRealCurrency: r['amountInRealCurrency'] as int?,
       realCurrencyCode: r['realCurrencyCode'] as String?,
       amountInAccountCurrency: r['amountInAccountCurrency'] as int?,
@@ -153,18 +154,14 @@ LegacyBackup _read(Database db) {
 
   final transfers = db.select('select * from `transfer`').map((r) {
     final uid = r['uid'] as String;
-    // Same-currency transfers store only the sender side: the receiver gets
-    // the same amount in the same currency.
-    final fromCur = _str(r['fromCurrencyCode'], 'UAH');
-    final fromAmount = _int(r['fromAmount']);
     return LegacyTransfer(
       uid: uid,
       created: _str(r['created']),
       modified: _str(r['modified']),
-      fromAmount: fromAmount,
-      fromCurrencyCode: fromCur,
-      toAmount: r['toAmount'] is num ? (r['toAmount'] as num).toInt() : fromAmount,
-      toCurrencyCode: r['toCurrencyCode'] as String? ?? fromCur,
+      fromAmount: _intOrNull(r['fromAmount']),
+      fromCurrencyCode: r['fromCurrencyCode'] as String?,
+      toAmount: _intOrNull(r['toAmount']),
+      toCurrencyCode: r['toCurrencyCode'] as String?,
       date: _str(r['date']),
       comment: _str(r['comment']),
       isRemoved: _bool(r['isRemoved']),

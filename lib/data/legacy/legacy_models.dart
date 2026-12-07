@@ -65,7 +65,7 @@ class LegacyTxn {
     required this.modified,
     required this.type,
     required this.date,
-    required this.amountInDefaultCurrency,
+    this.amountInDefaultCurrency,
     this.amountInRealCurrency,
     this.realCurrencyCode,
     this.amountInAccountCurrency,
@@ -77,8 +77,7 @@ class LegacyTxn {
   });
 
   final String uid, created, modified, type, date, comment;
-  final int amountInDefaultCurrency;
-  final int? amountInRealCurrency, amountInAccountCurrency;
+  final int? amountInDefaultCurrency, amountInRealCurrency, amountInAccountCurrency;
   final String? realCurrencyCode, accountCurrencyCode, accountUid, categoryUid;
   final bool isRemoved;
 
@@ -120,10 +119,10 @@ class LegacyTransfer {
     required this.uid,
     required this.created,
     required this.modified,
-    required this.fromAmount,
-    required this.fromCurrencyCode,
-    required this.toAmount,
-    required this.toCurrencyCode,
+    this.fromAmount,
+    this.fromCurrencyCode,
+    this.toAmount,
+    this.toCurrencyCode,
     required this.date,
     this.comment = '',
     this.isRemoved = false,
@@ -131,8 +130,11 @@ class LegacyTransfer {
     this.toAccountUid,
   });
 
-  final String uid, created, modified, fromCurrencyCode, toCurrencyCode, date, comment;
-  final int fromAmount, toAmount;
+  /// Same-currency transfers in the old app store only the sender side:
+  /// [toAmount] and [toCurrencyCode] are then null (resolved by the importer).
+  final String uid, created, modified, date, comment;
+  final String? fromCurrencyCode, toCurrencyCode;
+  final int? fromAmount, toAmount;
   final bool isRemoved;
   final String? fromAccountUid, toAccountUid;
 }

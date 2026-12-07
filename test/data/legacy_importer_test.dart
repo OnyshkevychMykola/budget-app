@@ -162,6 +162,63 @@ void main() {
     expect(await countAll(db, 'txns'), 0);
   });
 
+  group('impossible legacy data stops the import', () {
+    LegacyBackup withLists({List<LegacyTxn>? txns, List<LegacyTransfer>? transfers}) => LegacyBackup(
+          accounts: backup.accounts,
+          categories: backup.categories,
+          txns: txns ?? backup.txns,
+          transfers: transfers ?? backup.transfers,
+          rates: backup.rates,
+          defaultCurrency: 'UAH',
+        );
+
+    Future<void> expectRejected(LegacyBackup b) async {
+      await expectLater(LegacyImporter(db).apply(b), throwsA(isA<LegacyBackupException>()));
+      expect(await countAll(db, 'accounts'), 0);
+      expect(await countAll(db, 'transfers'), 0);
+    }
+
+    test('cross-currency transfer without receiver amount', () async {
+      await expectRejected(withLists(transfers: [
+        ...backup.transfers,
+        const LegacyTransfer(uid: 'bad', created: 'c', modified: 'm', fromAmount: 450000, fromCurrencyCode: 'UAH',
+            date: '2026-12-01', fromAccountUid: 'main', toAccountUid: 'usd1'),
+      ]));
+    });
+
+    test('transaction without base-currency amount', () async {
+      await expectRejected(withLists(txns: [
+        ...backup.txns,
+        const LegacyTxn(uid: 'bad', created: 'c', modified: 'm', type: 'Expense', date: '2026-12-01',
+            amountInAccountCurrency: 100, accountCurrencyCode: 'UAH', accountUid: 'main'),
+      ]));
+    });
+
+    test('transaction currency differs from its account currency', () async {
+      await expectRejected(withLists(txns: [
+        ...backup.txns,
+        const LegacyTxn(uid: 'bad', created: 'c', modified: 'm', type: 'Expense', date: '2026-12-01',
+            amountInDefaultCurrency: 9000, amountInRealCurrency: 2000, realCurrencyCode: 'EUR', accountUid: 'usd1'),
+      ]));
+    });
+
+    test('transfer without sender amount', () async {
+      await expectRejected(withLists(transfers: [
+        ...backup.transfers,
+        const LegacyTransfer(uid: 'bad', created: 'c', modified: 'm', fromCurrencyCode: 'UAH', toAmount: 1,
+            toCurrencyCode: 'UAH', date: '2026-12-01', fromAccountUid: 'main', toAccountUid: 'card'),
+      ]));
+    });
+  });
+
+  test('same-currency transfer without receiver side credits the sender amount', () async {
+    final r = await LegacyImporter(db).apply(backup);
+    expect(r.balances['card'], 100000);
+    final t = await (db.select(db.transfers)..where((t) => t.uid.equals('trSame'))).getSingle();
+    expect(t.toAmount, 100000);
+    expect(t.toCurrencyCode, 'UAH');
+  });
+
   test('empty account titles get the old app default names', () async {
     LegacyAccount untitled(String uid) => LegacyAccount(
         uid: uid, created: 'c', modified: 'm', title: '', icon: 'cash', color: 1, currencyCode: 'UAH');
