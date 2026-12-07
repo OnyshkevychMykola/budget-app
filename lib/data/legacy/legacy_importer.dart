@@ -113,7 +113,7 @@ class LegacyImporter {
         uid: a.uid,
         created: a.created,
         modified: a.modified,
-        title: a.title,
+        title: a.title.trim().isNotEmpty ? a.title : (a.uid == 'main' ? 'Головний' : 'Без назви'),
         icon: mapLegacyIcon(a.icon),
         color: a.color,
         currencyCode: a.currencyCode,

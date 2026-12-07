@@ -112,6 +112,22 @@ void main() {
     expect(await countAll(db, 'txns'), 0);
   });
 
+  test('empty account titles get the old app default names', () async {
+    LegacyAccount untitled(String uid) => LegacyAccount(
+        uid: uid, created: 'c', modified: 'm', title: '', icon: 'cash', color: 1, currencyCode: 'UAH');
+    final b = LegacyBackup(
+      accounts: [untitled('main'), untitled('x1')],
+      categories: const [],
+      txns: const [],
+      transfers: const [],
+      rates: const [],
+      defaultCurrency: 'UAH',
+    );
+    await LegacyImporter(db).apply(b);
+    final titles = {for (final a in await db.select(db.accounts).get()) a.uid: a.title};
+    expect(titles, {'main': 'Головний', 'x1': 'Без назви'});
+  });
+
   group('mapLegacyIcon', () {
     const legacy = [
       'return', 'education', 'skiing', 'bill', 'present', 'sale', 'sport', 'funicular', 'bank', 'tennis',
