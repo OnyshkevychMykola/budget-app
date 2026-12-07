@@ -1,0 +1,195 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart';
+
+import 'legacy_models.dart';
+
+export 'legacy_models.dart';
+
+const _notBackup = 'Це не схоже на бекап «Трекера бюджету» (.mmbackup).';
+const _requiredTables = ['account', 'category', 'transaction', 'transfer', 'sync_link'];
+
+/// Reads a `.mmbackup` of the old app. Extracts into a fresh subfolder of
+/// [tempDir] and always removes it. Throws [LegacyBackupException] on
+/// anything that is not a readable v1 backup.
+Future<LegacyBackup> readLegacyBackup(Uint8List bytes, {required Directory tempDir}) async {
+  final work = tempDir.createTempSync('mmbackup');
+  Database? db;
+  try {
+    final archive = _unzip(bytes);
+    final meta = archive.findFile('backup_meta');
+    final dbEntry = archive.findFile('MyFinance.db');
+    if (meta == null || dbEntry == null) throw const LegacyBackupException(_notBackup);
+
+    final version = _metaVersion(meta.content);
+    if (version != 1) {
+      throw LegacyBackupException('Непідтримувана версія бекапу ($version). Підтримується лише версія 1.');
+    }
+
+    final dbFile = File(p.join(work.path, 'MyFinance.db'))..writeAsBytesSync(dbEntry.content);
+    try {
+      db = sqlite3.open(dbFile.path, mode: OpenMode.readOnly);
+      _checkTables(db);
+      return _read(db);
+    } on SqliteException {
+      throw const LegacyBackupException('Файл бази в бекапі пошкоджений.');
+    }
+  } finally {
+    db?.close();
+    if (work.existsSync()) work.deleteSync(recursive: true);
+  }
+}
+
+Archive _unzip(Uint8List bytes) {
+  final start = _indexOfZipSignature(bytes);
+  if (start < 0) throw const LegacyBackupException(_notBackup);
+  try {
+    return ZipDecoder().decodeBytes(Uint8List.sublistView(bytes, start), verify: true);
+  } catch (_) {
+    throw const LegacyBackupException('Бекап пошкоджений: не вдалося розпакувати архів.');
+  }
+}
+
+int _indexOfZipSignature(Uint8List b) {
+  for (var i = 0; i + 3 < b.length && i < 1024; i++) {
+    if (b[i] == 0x50 && b[i + 1] == 0x4B && b[i + 2] == 0x03 && b[i + 3] == 0x04) return i;
+  }
+  return -1;
+}
+
+Object? _metaVersion(List<int> content) {
+  try {
+    final json = jsonDecode(utf8.decode(content));
+    return json is Map ? json['version'] : null;
+  } catch (_) {
+    throw const LegacyBackupException(_notBackup);
+  }
+}
+
+void _checkTables(Database db) {
+  final present = db.select("select name from sqlite_master where type='table'").map((r) => r['name']).toSet();
+  final missing = _requiredTables.where((t) => !present.contains(t)).toList();
+  if (missing.isNotEmpty) {
+    throw LegacyBackupException('Бекап неповний: немає таблиць ${missing.join(', ')}.');
+  }
+}
+
+bool _bool(Object? v) => v == 1 || v == true;
+int _int(Object? v, [int fallback = 0]) => v is int ? v : (v is num ? v.toInt() : fallback);
+String _str(Object? v, [String fallback = '']) => v?.toString() ?? fallback;
+
+/// entityUid -> otherUid for live links of one (entityType, otherType),
+/// latest `modified` winning when several are live.
+Map<String, String> _links(Database db, String entityType, String otherType) {
+  final rows = db.select(
+      'select entityUid, otherUid from sync_link '
+      'where entityType = ? and otherType = ? and coalesce(isRemoved, 0) = 0 '
+      'order by modified asc',
+      [entityType, otherType]);
+  return {for (final r in rows) r['entityUid'] as String: r['otherUid'] as String};
+}
+
+LegacyBackup _read(Database db) {
+  final txnAccount = _links(db, 'Transaction', 'Account');
+  final txnCategory = _links(db, 'Transaction', 'Category');
+  final trFrom = _links(db, 'Transfer', 'FromAccount');
+  final trTo = _links(db, 'Transfer', 'ToAccount');
+
+  final accounts = db.select('select * from account').map((r) => LegacyAccount(
+        uid: r['uid'] as String,
+        created: _str(r['created']),
+        modified: _str(r['modified']),
+        title: _str(r['title']),
+        icon: _str(r['icon'], 'other'),
+        color: _int(r['color'], 0xFF9E9E9E),
+        currencyCode: _str(r['currencyCode'], 'UAH'),
+        ignoreInBalance: _bool(r['ignoreInBalance']),
+        isActive: r['isActive'] == null || _bool(r['isActive']),
+        isRemoved: _bool(r['isRemoved']),
+        isArchived: _bool(r['isArchived']),
+        position: _int(r['position']),
+        comment: r['comment'] as String?,
+      ));
+
+  final categories = db.select('select * from category').map((r) => LegacyCategory(
+        uid: r['uid'] as String,
+        created: _str(r['created']),
+        modified: _str(r['modified']),
+        title: _str(r['title']),
+        type: _str(r['type'], 'Expense'),
+        icon: _str(r['icon'], 'other'),
+        color: _int(r['color'], 0xFF9E9E9E),
+        useCount: _int(r['useCount']),
+        lastUse: r['lastUse'] as String?,
+        isRemoved: _bool(r['isRemoved']),
+        limitAmount: (r['limitAmount'] is int && r['limitAmount'] != 0) ? r['limitAmount'] as int : null,
+        position: _int(r['position']),
+        isArchived: _bool(r['isArchived']),
+      ));
+
+  final txns = db.select('select * from `transaction`').map((r) {
+    final uid = r['uid'] as String;
+    return LegacyTxn(
+      uid: uid,
+      created: _str(r['created']),
+      modified: _str(r['modified']),
+      type: _str(r['type'], 'Expense'),
+      date: _str(r['date']),
+      amountInDefaultCurrency: _int(r['amountInDefaultCurrency']),
+      amountInRealCurrency: r['amountInRealCurrency'] as int?,
+      realCurrencyCode: r['realCurrencyCode'] as String?,
+      amountInAccountCurrency: r['amountInAccountCurrency'] as int?,
+      accountCurrencyCode: r['accountCurrencyCode'] as String?,
+      comment: _str(r['comment']),
+      isRemoved: _bool(r['isRemoved']),
+      accountUid: txnAccount[uid],
+      categoryUid: txnCategory[uid],
+    );
+  });
+
+  final transfers = db.select('select * from `transfer`').map((r) {
+    final uid = r['uid'] as String;
+    return LegacyTransfer(
+      uid: uid,
+      created: _str(r['created']),
+      modified: _str(r['modified']),
+      fromAmount: _int(r['fromAmount']),
+      fromCurrencyCode: _str(r['fromCurrencyCode'], 'UAH'),
+      toAmount: _int(r['toAmount']),
+      toCurrencyCode: _str(r['toCurrencyCode'], 'UAH'),
+      date: _str(r['date']),
+      comment: _str(r['comment']),
+      isRemoved: _bool(r['isRemoved']),
+      fromAccountUid: trFrom[uid],
+      toAccountUid: trTo[uid],
+    );
+  });
+
+  final tables = db.select("select name from sqlite_master where type='table'").map((r) => r['name']).toSet();
+  final rates = tables.contains('rates')
+      ? db.select('select fromCurrencyCode, toCurrencyCode, value from rates').map((r) => LegacyRate(
+            from: r['fromCurrencyCode'] as String,
+            to: r['toCurrencyCode'] as String,
+            value: (r['value'] as num).toDouble(),
+          ))
+      : const <LegacyRate>[];
+
+  var defaultCurrency = 'UAH';
+  if (tables.contains('syncable_settings')) {
+    final row = db.select("select value from syncable_settings where uid = 'defaultCurrencyCode'");
+    if (row.isNotEmpty && row.first['value'] is String) defaultCurrency = row.first['value'] as String;
+  }
+
+  return LegacyBackup(
+    accounts: accounts.toList(),
+    categories: categories.toList(),
+    txns: txns.toList(),
+    transfers: transfers.toList(),
+    rates: rates.toList(),
+    defaultCurrency: defaultCurrency,
+  );
+}
