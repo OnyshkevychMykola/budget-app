@@ -64,3 +64,19 @@ Future<void> seedHomeData(AppDatabase db) async {
   await seedTxn(db, 'd', 'Income', 'card', 'sal', '2026-12-01', 2500000);
   await seedTxn(db, 'e', 'Expense', 'usd', 'cafe', '2026-11-20', 44500, inAccount: 1000, cur: 'USD');
 }
+
+Future<void> seedTransfer(AppDatabase db, String uid, String? from, String to, int fromAmount, String fromCur,
+        int toAmount, String toCur, String date) =>
+    db.into(db.transfers).insert(TransfersCompanion.insert(
+          uid: uid,
+          created: t0,
+          modified: t0,
+          fromAccountUid: Value(from),
+          toAccountUid: to,
+          fromAmount: fromAmount,
+          fromCurrencyCode: fromCur,
+          toAmount: toAmount,
+          toCurrencyCode: toCur,
+          date: date,
+        ));
+
