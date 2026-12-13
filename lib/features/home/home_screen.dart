@@ -23,7 +23,7 @@ class HomeScreen extends ConsumerWidget {
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (e, _) => Scaffold(body: Center(child: Text('Помилка: $e'))),
       data: (s) => s.allAccounts.isEmpty
-          ? const Scaffold(drawer: AppDrawer(), body: StartCard())
+          ? Scaffold(drawer: const AppDrawer(), appBar: AppBar(title: const Text('ObrBudget')), body: const StartCard())
           : _Home(summary: s),
     );
   }
