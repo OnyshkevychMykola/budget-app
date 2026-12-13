@@ -79,7 +79,7 @@ void main() {
     await open(t);
     await tapText(t, 'Кафе');
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Категорія'), findsOneWidget);
+    expect(find.text('КАФЕ'), findsOneWidget);
     await disposeApp(t, db);
   });
 
