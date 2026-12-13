@@ -34,3 +34,33 @@ Future<void> seedCategory(AppDatabase db, String uid, String type,
 Future<void> seedRate(AppDatabase db, String from, String to, double value) => db
     .into(db.rates)
     .insert(RatesCompanion.insert(fromCode: from, toCode: to, value: value, modified: t0, source: 'manual'));
+
+Future<void> seedTxn(AppDatabase db, String uid, String type, String account, String? cat, String date, int base,
+        {int? inAccount, String cur = 'UAH', String comment = ''}) =>
+    db.into(db.txns).insert(TxnsCompanion.insert(
+          uid: uid,
+          created: t0,
+          modified: t0,
+          type: type,
+          accountUid: account,
+          categoryUid: Value(cat),
+          date: date,
+          amountInAccountCurrency: inAccount ?? base,
+          accountCurrencyCode: cur,
+          amountInDefaultCurrency: base,
+          comment: Value(comment),
+        ));
+
+/// The home-screen data set shared by data and widget tests (anchor 2026-12-07).
+Future<void> seedHomeData(AppDatabase db) async {
+  await seedAccount(db, 'card', 'UAH', title: 'Картка');
+  await seedAccount(db, 'usd', 'USD', title: 'Долари');
+  await seedCategory(db, 'cafe', 'Expense', title: 'Кафе');
+  await seedCategory(db, 'house', 'Expense', title: 'Дім');
+  await seedCategory(db, 'sal', 'Income', title: 'Зарплата');
+  await seedTxn(db, 'a', 'Expense', 'card', 'cafe', '2026-12-06', 18000);
+  await seedTxn(db, 'b', 'Expense', 'card', 'cafe', '2026-12-07', 22000, comment: 'обід');
+  await seedTxn(db, 'c', 'Expense', 'card', 'house', '2026-12-05', 120000);
+  await seedTxn(db, 'd', 'Income', 'card', 'sal', '2026-12-01', 2500000);
+  await seedTxn(db, 'e', 'Expense', 'usd', 'cafe', '2026-11-20', 44500, inAccount: 1000, cur: 'USD');
+}

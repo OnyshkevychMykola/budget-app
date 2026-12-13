@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,37 +8,13 @@ import 'package:obr_budget/providers.dart';
 
 import '../support/seed.dart';
 
-Future<void> txn(AppDatabase db, String uid, String type, String account, String? cat, String date, int base,
-        {int? inAccount, String cur = 'UAH'}) =>
-    db.into(db.txns).insert(TxnsCompanion.insert(
-          uid: uid,
-          created: t0,
-          modified: t0,
-          type: type,
-          accountUid: account,
-          categoryUid: Value(cat),
-          date: date,
-          amountInAccountCurrency: inAccount ?? base,
-          accountCurrencyCode: cur,
-          amountInDefaultCurrency: base,
-        ));
-
 void main() {
   late AppDatabase db;
   late ProviderContainer c;
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
-    await seedAccount(db, 'card', 'UAH');
-    await seedAccount(db, 'usd', 'USD');
-    await seedCategory(db, 'cafe', 'Expense', title: 'Кафе');
-    await seedCategory(db, 'house', 'Expense', title: 'Дім');
-    await seedCategory(db, 'sal', 'Income', title: 'Зарплата');
-    await txn(db, 'a', 'Expense', 'card', 'cafe', '2026-12-06', 18000);
-    await txn(db, 'b', 'Expense', 'card', 'cafe', '2026-12-07', 22000);
-    await txn(db, 'c', 'Expense', 'card', 'house', '2026-12-05', 120000);
-    await txn(db, 'd', 'Income', 'card', 'sal', '2026-12-01', 2500000);
-    await txn(db, 'e', 'Expense', 'usd', 'cafe', '2026-11-20', 44500, inAccount: 1000, cur: 'USD');
+    await seedHomeData(db);
     c = ProviderContainer(overrides: [
       databaseProvider.overrideWithValue(db),
       todayProvider.overrideWithValue(() => DateTime(2026, 12, 7)),
@@ -109,7 +84,7 @@ void main() {
   test('a new transaction updates the data', () async {
     expect((await data()).total, 22000);
     final sub = c.listen(homeDataProvider, (_, _) {});
-    await txn(db, 'f', 'Expense', 'card', 'house', '2026-12-08', 5000);
+    await seedTxn(db, 'f', 'Expense', 'card', 'house', '2026-12-08', 5000);
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect((await data()).total, 27000);
     sub.close();

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/accounts/accounts_screen.dart';
+import '../features/home/home_screen.dart';
 import '../features/import/import_screen.dart';
 import 'app_drawer.dart';
 
@@ -22,7 +23,7 @@ class SoonScreen extends StatelessWidget {
 GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
       initialLocation: initialLocation,
       routes: [
-        GoRoute(path: '/', builder: (_, _) => const SoonScreen(title: 'Головна', topLevel: true)),
+        GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
         GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
         GoRoute(path: '/accounts/new', builder: (_, _) => const SoonScreen(title: 'Додати рахунок')),
         GoRoute(path: '/accounts/:uid/edit', builder: (_, _) => const SoonScreen(title: 'Редагувати рахунок')),
