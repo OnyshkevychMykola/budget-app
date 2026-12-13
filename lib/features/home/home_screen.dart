@@ -6,10 +6,10 @@ import '../../app/app_drawer.dart';
 import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/money/money_format.dart';
-import '../../core/period/period.dart';
 import '../../providers.dart';
 import '../start/start_card.dart';
 import 'donut_chart.dart';
+import 'filter_widgets.dart';
 import 'home_state.dart';
 
 /// Main screen (UI-SPEC §3.1, §3A «Головна, заповнена»).
@@ -70,7 +70,7 @@ class _Home extends ConsumerWidget {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
-          child: _TypeTabs(type: f.type, onChanged: ref.read(homeFilterProvider.notifier).setType),
+          child: TypeTabs(type: f.type, onChanged: ref.read(homeFilterProvider.notifier).setType),
         ),
       ),
       floatingActionButton: FloatingActionButton(
@@ -86,7 +86,7 @@ class _Home extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Column(children: [
-                _PeriodTabs(filter: f),
+                PeriodTabs(filter: f, provider: homeFilterProvider),
                 data.when(
                   loading: () => const SizedBox(height: 280, child: Center(child: CircularProgressIndicator())),
                   error: (e, _) => Padding(padding: const EdgeInsets.all(16), child: Text('Помилка: $e')),
@@ -129,121 +129,21 @@ class _Home extends ConsumerWidget {
   Future<void> _pickAccount(BuildContext context, WidgetRef ref, AccountsSummary s, String? current) async {
     final picked = await showDialog<(bool, String?)>(
       context: context,
-      builder: (_) => _AccountDialog(summary: s, current: current),
+      builder: (_) => AccountPickerDialog(summary: s, current: current),
     );
     if (picked != null && picked.$1) ref.read(homeFilterProvider.notifier).setAccount(picked.$2);
   }
 }
 
-class _TypeTabs extends StatelessWidget {
-  const _TypeTabs({required this.type, required this.onChanged});
-  final String type;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget tab(String value, String label) {
-      final on = type == value;
-      return Expanded(
-        child: InkWell(
-          onTap: () => onChanged(value),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: on ? Colors.white : Colors.transparent, width: 3)),
-            ),
-            child: Text(label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: on ? Colors.white : const Color(0xFFCDDED4), fontSize: 22, fontWeight: FontWeight.w600)),
-          ),
-        ),
-      );
-    }
-
-    return Row(children: [tab('Expense', 'ВИТРАТИ'), tab('Income', 'ДОХІД')]);
-  }
-}
-
-class _PeriodTabs extends ConsumerWidget {
-  const _PeriodTabs({required this.filter});
-  final HomeFilter filter;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final n = ref.read(homeFilterProvider.notifier);
-    Widget tab(String label, bool on, VoidCallback onTap) => Expanded(
-          child: InkWell(
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: on ? AppColors.primary : Colors.transparent, width: 3)),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(label,
-                    style: TextStyle(
-                        fontSize: 17,
-                        color: on ? AppColors.accentText : AppColors.textSecondary,
-                        fontWeight: on ? FontWeight.w600 : FontWeight.normal)),
-              ),
-            ),
-          ),
-        );
-
-    return Row(children: [
-      tab('День', filter.kind == PeriodKind.day, () => n.setKind(PeriodKind.day)),
-      tab('Тиждень', filter.kind == PeriodKind.week, () => n.setKind(PeriodKind.week)),
-      tab('Місяць', filter.kind == PeriodKind.month, () => n.setKind(PeriodKind.month)),
-      tab('Рік', filter.kind == PeriodKind.year, () => n.setKind(PeriodKind.year)),
-      tab('Період', filter.kind == null, () async {
-        final now = ref.read(todayProvider)();
-        final r = await showDateRangePicker(
-          context: context,
-          firstDate: DateTime(2000),
-          lastDate: DateTime(now.year + 1, 12, 31),
-          initialDateRange: DateTimeRange(start: now.subtract(const Duration(days: 30)), end: now),
-        );
-        if (r != null) n.setCustom(Period(isoDate(r.start), isoDate(r.end)));
-      }),
-    ]);
-  }
-}
-
-class _Chart extends ConsumerWidget {
+class _Chart extends StatelessWidget {
   const _Chart({required this.filter, required this.data});
   final HomeFilter filter;
   final HomeData data;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final n = ref.read(homeFilterProvider.notifier);
-    final today = isoDate(ref.read(todayProvider)());
-    final canMove = filter.kind != null;
-    final showNext = canMove && !data.period.contains(today) && data.period.to.compareTo(today) < 0;
+  Widget build(BuildContext context) {
     return Column(children: [
-      Row(children: [
-        SizedBox(
-          width: 48,
-          child: canMove
-              ? IconButton(
-                  icon: const Icon(Icons.chevron_left, color: AppColors.textSecondary), onPressed: () => n.shift(-1))
-              : null,
-        ),
-        Expanded(
-          child: Text(data.label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, color: AppColors.text, decoration: TextDecoration.underline)),
-        ),
-        SizedBox(
-          width: 48,
-          child: showNext
-              ? IconButton(
-                  icon: const Icon(Icons.chevron_right, color: AppColors.textSecondary), onPressed: () => n.shift(1))
-              : null,
-        ),
-      ]),
+      PeriodNavigator(filter: filter, provider: homeFilterProvider),
       const SizedBox(height: 12),
       if (data.rows.isEmpty)
         Container(
@@ -267,44 +167,5 @@ class _Chart extends ConsumerWidget {
         ),
       const SizedBox(height: 8),
     ]);
-  }
-}
-
-class _AccountDialog extends StatefulWidget {
-  const _AccountDialog({required this.summary, required this.current});
-  final AccountsSummary summary;
-  final String? current;
-
-  @override
-  State<_AccountDialog> createState() => _AccountDialogState();
-}
-
-class _AccountDialogState extends State<_AccountDialog> {
-  late String? _sel = widget.current;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = widget.summary;
-    Widget option(String? uid, String title, String amount) => ListTile(
-          selected: _sel == uid,
-          selectedColor: AppColors.accentText,
-          title: Text(title),
-          subtitle: Text(amount),
-          onTap: () => setState(() => _sel = uid),
-        );
-    return AlertDialog(
-      title: const Text('Виберіть рахунок'),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView(shrinkWrap: true, children: [
-          option(null, 'Загалом', formatMoney(s.totalInBase, s.baseCurrency)),
-          for (final (a, b) in s.accounts) option(a.uid, a.title, formatMoney(b, a.currencyCode)),
-        ]),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('СКАСУВАТИ')),
-        TextButton(onPressed: () => Navigator.pop(context, (true, _sel)), child: const Text('ВИБРАТИ')),
-      ],
-    );
   }
 }

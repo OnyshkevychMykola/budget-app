@@ -85,6 +85,9 @@ class TxnRepo {
 
   Future<Txn?> byUid(String uid) => (db.select(db.txns)..where((t) => t.uid.equals(uid))).getSingleOrNull();
 
+  Stream<Txn?> watchByUid(String uid) =>
+      (db.select(db.txns)..where((t) => t.uid.equals(uid))).watchSingleOrNull();
+
   /// Non-removed transactions in [p], newest first.
   Stream<List<Txn>> watchBetween(Period p, {String? type, String? accountUid, String? categoryUid}) {
     final q = db.select(db.txns)

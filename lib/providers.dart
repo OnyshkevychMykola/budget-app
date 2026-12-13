@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/db/app_database.dart';
@@ -33,3 +34,12 @@ final balancesProvider = StreamProvider<AccountsSummary>((ref) {
       .watch()
       .asyncMap((_) => computeSummary(db));
 });
+
+/// Every non-removed category by uid (both types), live.
+final categoriesByUidProvider = StreamProvider<Map<String, Category>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.categories)..where((c) => c.isRemoved.not()))
+      .watch()
+      .map((list) => {for (final c in list) c.uid: c});
+});
+
