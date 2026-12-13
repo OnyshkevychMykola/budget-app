@@ -10,14 +10,17 @@ void main() {
 }
 
 class ObrBudgetApp extends StatefulWidget {
-  const ObrBudgetApp({super.key});
+  const ObrBudgetApp({super.key, this.initialLocation = '/'});
+
+  /// Start route; tests open a specific screen with it.
+  final String initialLocation;
 
   @override
   State<ObrBudgetApp> createState() => _ObrBudgetAppState();
 }
 
 class _ObrBudgetAppState extends State<ObrBudgetApp> {
-  late final GoRouter _router = buildRouter();
+  late final GoRouter _router = buildRouter(initialLocation: widget.initialLocation);
 
   @override
   void dispose() {
@@ -32,6 +35,9 @@ class _ObrBudgetAppState extends State<ObrBudgetApp> {
       theme: buildTheme(),
       routerConfig: _router,
       debugShowCheckedModeBanner: false,
+      locale: const Locale('uk'),
+      supportedLocales: const [Locale('uk')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
     );
   }
 }

@@ -1,23 +1,11 @@
 import 'package:drift/native.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obr_budget/data/db/app_database.dart';
-import 'package:obr_budget/main.dart';
-import 'package:obr_budget/providers.dart';
 
+import '../support/app.dart';
 import '../support/settle.dart';
 
 const t0 = '2026-12-07T10:00:00.000Z';
-
-Future<void> pumpApp(WidgetTester t, AppDatabase db) async {
-  await t.pumpWidget(ProviderScope(
-    overrides: [databaseProvider.overrideWithValue(db)],
-    child: const ObrBudgetApp(),
-  ));
-  await settleDb(t);
-}
-
-Future<void> disposeApp(WidgetTester t, AppDatabase db) => disposeDb(t, db.close);
 
 void main() {
   testWidgets('shows accounts with balances and the total', (t) async {
@@ -36,7 +24,7 @@ void main() {
           accountCurrencyCode: 'UAH',
           amountInDefaultCurrency: 2188500));
     });
-    await pumpApp(t, db);
+    await pumpApp(t, db, location: '/accounts');
 
     expect(find.text('Рахунки'), findsOneWidget);
     expect(find.text('Головний'), findsOneWidget);
@@ -53,14 +41,14 @@ void main() {
           uid: 'o1', created: t0, modified: t0, toAccountUid: 'e1', fromAmount: 5, fromCurrencyCode: 'ct:ETH',
           toAmount: 5, toCurrencyCode: 'ct:ETH', date: '2026-12-01'));
     });
-    await pumpApp(t, db);
+    await pumpApp(t, db, location: '/accounts');
     expect(find.text('без курсу: ETH'), findsOneWidget);
     await disposeApp(t, db);
   });
 
   testWidgets('empty database offers import and fresh start', (t) async {
     final db = AppDatabase(NativeDatabase.memory());
-    await pumpApp(t, db);
+    await pumpApp(t, db, location: '/accounts');
     expect(find.text('Ще немає рахунків'), findsOneWidget);
     expect(find.text('Імпортувати з бекапу'), findsOneWidget);
     expect(find.text('Почати з нуля'), findsOneWidget);
@@ -69,7 +57,7 @@ void main() {
 
   testWidgets('double tap on fresh start creates one account', (t) async {
     final db = AppDatabase(NativeDatabase.memory());
-    await pumpApp(t, db);
+    await pumpApp(t, db, location: '/accounts');
     await t.tap(find.text('Почати з нуля'));
     await t.tap(find.text('Почати з нуля'), warnIfMissed: false);
     await settleDb(t);
@@ -81,7 +69,7 @@ void main() {
 
   testWidgets('fresh start creates the main UAH account', (t) async {
     final db = AppDatabase(NativeDatabase.memory());
-    await pumpApp(t, db);
+    await pumpApp(t, db, location: '/accounts');
     await t.tap(find.text('Почати з нуля'));
     await settleDb(t);
     expect(find.text('Головний'), findsOneWidget);

@@ -1,12 +1,40 @@
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/accounts/accounts_screen.dart';
 import '../features/import/import_screen.dart';
+import 'app_drawer.dart';
 
-GoRouter buildRouter() => GoRouter(
-      initialLocation: '/accounts',
+/// Stand-in for screens later tasks of Plan 2 replace.
+class SoonScreen extends StatelessWidget {
+  const SoonScreen({super.key, required this.title, this.topLevel = false});
+  final String title;
+  final bool topLevel;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        drawer: topLevel ? const AppDrawer() : null,
+        body: const Center(child: Text('Скоро')),
+      );
+}
+
+GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
+      initialLocation: initialLocation,
       routes: [
+        GoRoute(path: '/', builder: (_, _) => const SoonScreen(title: 'Головна', topLevel: true)),
         GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
+        GoRoute(path: '/accounts/new', builder: (_, _) => const SoonScreen(title: 'Додати рахунок')),
+        GoRoute(path: '/accounts/:uid/edit', builder: (_, _) => const SoonScreen(title: 'Редагувати рахунок')),
         GoRoute(path: '/import', builder: (_, _) => const ImportScreen()),
+        GoRoute(path: '/transactions', builder: (_, _) => const SoonScreen(title: 'Транзакції')),
+        GoRoute(path: '/tx/new', builder: (_, _) => const SoonScreen(title: 'Додати транзакції')),
+        GoRoute(path: '/tx/:uid', builder: (_, _) => const SoonScreen(title: 'Деталі транзакції')),
+        GoRoute(path: '/tx/:uid/edit', builder: (_, _) => const SoonScreen(title: 'Редагувати транзакцію')),
+        GoRoute(path: '/category/:uid', builder: (_, _) => const SoonScreen(title: 'Категорія')),
+        GoRoute(path: '/transfers', builder: (_, _) => const SoonScreen(title: 'Перекази')),
+        GoRoute(path: '/transfers/new', builder: (_, _) => const SoonScreen(title: 'Створити переказ')),
+        GoRoute(path: '/transfers/:uid/edit', builder: (_, _) => const SoonScreen(title: 'Редагувати переказ')),
+        GoRoute(path: '/calculator', builder: (_, _) => const SoonScreen(title: 'Калькулятор')),
       ],
     );
