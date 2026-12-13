@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:obr_budget/data/db/app_database.dart';
 import 'package:obr_budget/data/repo/accounts_repo.dart';
 import 'package:obr_budget/data/repo/ledger_repo.dart';
+import 'package:obr_budget/data/repo/summary.dart';
 
 const draft = AccountDraft(
   title: 'Головний',
@@ -70,6 +71,37 @@ void main() {
       await repo.create(draft.copyWith(title: 'Архів', isArchived: true));
       final active = await repo.watchActive().first;
       expect(active.map((a) => a.title), ['В', 'А', 'Б']);
+    });
+  });
+
+  group('AccountsRepo opening balance and archive', () {
+    test('opening balance becomes a transfer without a source', () async {
+      final repo = AccountsRepo(db, clock: clock);
+      final uid = await repo.create(draft, openingBalance: 500000);
+      expect((await computeSummary(db)).allBalances[uid], 500000);
+      final t = await db.select(db.transfers).getSingle();
+      expect(t.fromAccountUid, isNull);
+      expect(t.toAccountUid, uid);
+      expect(t.toCurrencyCode, 'UAH');
+      expect(t.date, '2026-12-07');
+    });
+
+    test('zero opening balance writes no transfer', () async {
+      await AccountsRepo(db, clock: clock).create(draft);
+      expect(await db.select(db.transfers).get(), isEmpty);
+    });
+
+    test('archived account leaves the active list and the summary', () async {
+      final repo = AccountsRepo(db, clock: clock);
+      final keep = await repo.create(draft);
+      final arch = await repo.create(draft.copyWith(title: 'Старий'), openingBalance: 100);
+      await repo.setArchived(arch, true);
+      expect((await repo.watchActive().first).map((a) => a.uid), [keep]);
+      final s = await computeSummary(db);
+      expect(s.accounts.map((e) => e.$1.uid), [keep]);
+      expect(s.totalInBase, 0);
+      await repo.setArchived(arch, false);
+      expect((await computeSummary(db)).totalInBase, 100);
     });
   });
 

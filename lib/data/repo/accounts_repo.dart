@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/period/period.dart';
 import '../db/app_database.dart';
 import 'clock.dart';
 
@@ -67,16 +68,36 @@ class AccountsRepo {
   final AppDatabase db;
   final Clock clock;
 
-  Future<String> create(AccountDraft d) async {
+  /// Creates the account; a non-zero [openingBalance] (account currency minor
+  /// units) is stored as a transfer without a source, dated today.
+  Future<String> create(AccountDraft d, {int openingBalance = 0}) async {
     final uid = const Uuid().v4();
-    final now = stamp(clock);
-    await db.into(db.accounts).insert(d._fields().copyWith(
-          uid: Value(uid),
-          created: Value(now),
-          modified: Value(now),
-        ));
+    await db.transaction(() async {
+      final now = stamp(clock);
+      await db.into(db.accounts).insert(d._fields().copyWith(
+            uid: Value(uid),
+            created: Value(now),
+            modified: Value(now),
+          ));
+      if (openingBalance != 0) {
+        await db.into(db.transfers).insert(TransfersCompanion.insert(
+              uid: const Uuid().v4(),
+              created: now,
+              modified: now,
+              toAccountUid: uid,
+              fromAmount: openingBalance,
+              fromCurrencyCode: d.currencyCode,
+              toAmount: openingBalance,
+              toCurrencyCode: d.currencyCode,
+              date: isoDate(clock().toLocal()),
+            ));
+      }
+    });
     return uid;
   }
+
+  Future<void> setArchived(String uid, bool archived) => (db.update(db.accounts)..where((a) => a.uid.equals(uid)))
+      .write(AccountsCompanion(isArchived: Value(archived), modified: Value(stamp(clock))));
 
   Future<void> update(String uid, AccountDraft d) =>
       (db.update(db.accounts)..where((a) => a.uid.equals(uid)))

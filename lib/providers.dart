@@ -5,6 +5,7 @@ import 'data/repo/accounts_repo.dart';
 import 'data/repo/categories_repo.dart';
 import 'data/repo/ledger_repo.dart';
 import 'data/repo/summary.dart';
+import 'data/repo/transfer_repo.dart';
 import 'data/repo/txn_repo.dart';
 
 export 'data/repo/summary.dart' show AccountsSummary;
@@ -19,6 +20,7 @@ final accountsRepoProvider = Provider((ref) => AccountsRepo(ref.watch(databasePr
 final ledgerRepoProvider = Provider((ref) => LedgerRepo(ref.watch(databaseProvider)));
 final categoriesRepoProvider = Provider((ref) => CategoriesRepo(ref.watch(databaseProvider)));
 final txnRepoProvider = Provider((ref) => TxnRepo(ref.watch(databaseProvider)));
+final transferRepoProvider = Provider((ref) => TransferRepo(ref.watch(databaseProvider)));
 
 /// Recomputes whenever accounts, transactions, transfers, rates or settings change.
 final balancesProvider = StreamProvider<AccountsSummary>((ref) {
