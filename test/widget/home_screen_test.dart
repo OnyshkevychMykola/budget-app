@@ -15,7 +15,7 @@ void main() {
   Future<void> open(WidgetTester t, {bool seed = true}) async {
     db = AppDatabase(NativeDatabase.memory());
     if (seed) await t.runAsync(() => seedHomeData(db));
-    await t.binding.setSurfaceSize(const Size(540, 1170));
+    usePhoneSize(t);
     await pumpApp(t, db, overrides: [today]);
   }
 

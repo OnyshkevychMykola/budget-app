@@ -84,4 +84,11 @@ void main() {
     test('same currency', () => expect(crossRate('GBP', 'GBP', r, 'UAH'), 1));
     test('missing', () => expect(crossRate('GBP', 'UAH', r, 'UAH'), isNull));
   });
+
+  group('formatPlain (input fields)', () {
+    test('whole', () => expect(formatPlain(35000, 'UAH'), '350'));
+    test('fraction trimmed, no grouping', () => expect(formatPlain(120050, 'UAH'), '1200,5'));
+    test('crypto', () => expect(formatPlain(161, 'ct:BTC'), '0,00000161'));
+    test('round-trips through parseMoney', () => expect(parseMoney(formatPlain(123456, 'USD'), 'USD'), 123456));
+  });
 }

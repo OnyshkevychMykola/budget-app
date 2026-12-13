@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../features/accounts/accounts_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/import/import_screen.dart';
+import '../features/txn/calculator_screen.dart';
+import '../features/txn/txn_form_screen.dart';
 import 'app_drawer.dart';
 
 /// Stand-in for screens later tasks of Plan 2 replace.
@@ -29,13 +31,21 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         GoRoute(path: '/accounts/:uid/edit', builder: (_, _) => const SoonScreen(title: 'Редагувати рахунок')),
         GoRoute(path: '/import', builder: (_, _) => const ImportScreen()),
         GoRoute(path: '/transactions', builder: (_, _) => const SoonScreen(title: 'Транзакції')),
-        GoRoute(path: '/tx/new', builder: (_, _) => const SoonScreen(title: 'Додати транзакції')),
+        GoRoute(
+            path: '/tx/new',
+            builder: (_, st) => TxnFormScreen(
+                initialType: st.uri.queryParameters['type'] ?? 'Expense',
+                accountUid: st.uri.queryParameters['account'])),
         GoRoute(path: '/tx/:uid', builder: (_, _) => const SoonScreen(title: 'Деталі транзакції')),
-        GoRoute(path: '/tx/:uid/edit', builder: (_, _) => const SoonScreen(title: 'Редагувати транзакцію')),
+        GoRoute(path: '/tx/:uid/edit', builder: (_, st) => TxnFormScreen(editUid: st.pathParameters['uid'])),
         GoRoute(path: '/category/:uid', builder: (_, _) => const SoonScreen(title: 'Категорія')),
         GoRoute(path: '/transfers', builder: (_, _) => const SoonScreen(title: 'Перекази')),
         GoRoute(path: '/transfers/new', builder: (_, _) => const SoonScreen(title: 'Створити переказ')),
         GoRoute(path: '/transfers/:uid/edit', builder: (_, _) => const SoonScreen(title: 'Редагувати переказ')),
-        GoRoute(path: '/calculator', builder: (_, _) => const SoonScreen(title: 'Калькулятор')),
+        GoRoute(
+            path: '/calculator',
+            builder: (_, st) => CalculatorScreen(
+                currencyCode: st.uri.queryParameters['currency'] ?? 'UAH',
+                initial: int.tryParse(st.uri.queryParameters['value'] ?? ''))),
       ],
     );

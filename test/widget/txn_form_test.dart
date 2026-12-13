@@ -1,0 +1,117 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:obr_budget/data/db/app_database.dart';
+import 'package:obr_budget/data/repo/summary.dart';
+import 'package:obr_budget/providers.dart';
+
+import '../support/app.dart';
+import '../support/seed.dart';
+import '../support/settle.dart';
+
+void main() {
+  late AppDatabase db;
+  final today = todayProvider.overrideWithValue(() => DateTime(2026, 12, 7));
+
+  Future<void> open(WidgetTester t, String location) async {
+    db = AppDatabase(NativeDatabase.memory());
+    await t.runAsync(() => seedHomeData(db));
+    usePhoneSize(t);
+    await pumpApp(t, db, location: location, overrides: [today]);
+  }
+
+  Future<List<Txn>> newTxns(WidgetTester t) async =>
+      (await t.runAsync(() => db.select(db.txns).get()))!.where((x) => x.uid.length > 1).toList();
+
+  Future<void> tapAndSettle(WidgetTester t, Finder f) async {
+    await t.tap(f);
+    await t.pump();
+    await settleDb(t);
+  }
+
+  FilledButton saveButton(WidgetTester t, String label) =>
+      t.widget<FilledButton>(find.widgetWithText(FilledButton, label));
+
+  testWidgets('adds an expense', (t) async {
+    await open(t, '/tx/new?type=Expense&account=card');
+    expect(find.text('Додати транзакції'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('amount')), '350');
+    await t.pump();
+    expect(saveButton(t, 'Додати').onPressed, isNull, reason: 'no category yet');
+    await tapAndSettle(t, find.text('Кафе'));
+    await tapAndSettle(t, find.widgetWithText(FilledButton, 'Додати'));
+    await t.pump(const Duration(seconds: 1));
+    final added = await newTxns(t);
+    expect(added, hasLength(1));
+    expect(added.single.amountInAccountCurrency, 35000);
+    expect(added.single.accountUid, 'card');
+    expect(added.single.categoryUid, 'cafe');
+    expect(added.single.date, '2026-12-07');
+    await disposeApp(t, db);
+  });
+
+  testWidgets('double tap on Додати saves once', (t) async {
+    await open(t, '/tx/new?type=Expense&account=card');
+    await t.enterText(find.byKey(const Key('amount')), '10');
+    await tapAndSettle(t, find.text('Кафе'));
+    await t.tap(find.widgetWithText(FilledButton, 'Додати'));
+    await t.tap(find.widgetWithText(FilledButton, 'Додати'), warnIfMissed: false);
+    await settleDb(t);
+    await t.pump(const Duration(seconds: 1));
+    expect(await newTxns(t), hasLength(1));
+    await disposeApp(t, db);
+  });
+
+  testWidgets('yesterday chip sets the date', (t) async {
+    await open(t, '/tx/new?type=Expense&account=card');
+    await t.enterText(find.byKey(const Key('amount')), '10');
+    await tapAndSettle(t, find.text('Кафе'));
+    await tapAndSettle(t, find.text('вчора'));
+    await tapAndSettle(t, find.widgetWithText(FilledButton, 'Додати'));
+    expect((await newTxns(t)).single.date, '2026-12-06');
+    await disposeApp(t, db);
+  });
+
+  testWidgets('edit changes the stored amount and the balance', (t) async {
+    await open(t, '/tx/b/edit');
+    expect(find.text('Редагувати транзакцію'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '220'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('amount')), '500');
+    await tapAndSettle(t, find.widgetWithText(FilledButton, 'Зберегти'));
+    final b = await t.runAsync(() => (db.select(db.txns)..where((x) => x.uid.equals('b'))).getSingle());
+    expect(b!.amountInAccountCurrency, 50000);
+    expect(b.comment, 'обід');
+    final s = await t.runAsync(() => computeSummary(db));
+    expect(s!.allBalances['card'], 2500000 - 18000 - 50000 - 120000);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('missing rate refuses to save and explains', (t) async {
+    await open(t, '/tx/new?type=Expense&account=usd');
+    await t.enterText(find.byKey(const Key('amount')), '10');
+    await tapAndSettle(t, find.text('Кафе'));
+    await tapAndSettle(t, find.widgetWithText(FilledButton, 'Додати'));
+    expect(find.text('Немає курсу USD → UAH'), findsOneWidget);
+    expect(await newTxns(t), isEmpty);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('calculator fills the amount', (t) async {
+    await open(t, '/tx/new?type=Expense&account=card');
+    await t.tap(find.byTooltip('Калькулятор'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Калькулятор'), findsOneWidget);
+    for (final k in ['1', '0', '0', '+', '5', '0', '×', '2', '=']) {
+      await t.tap(find.byKey(Key('calc-$k')));
+      await t.pump();
+    }
+    expect(find.byKey(const Key('calc-result')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('calc-result')), matching: find.text('200')), findsOneWidget);
+    await t.tap(find.byTooltip('Готово'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.widgetWithText(TextField, '200'), findsOneWidget);
+    await disposeApp(t, db);
+  });
+}

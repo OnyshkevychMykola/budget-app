@@ -59,3 +59,16 @@ int parseMoney(String input, String currencyCode) {
   final value = int.parse(digits);
   return m.group(1) == '-' ? -value : value;
 }
+
+/// Amount for an input field: no grouping, `,` decimals, trailing zeros
+/// trimmed (`1200,5`). Round-trips through [parseMoney].
+String formatPlain(int minor, String currencyCode) {
+  final c = CurrencyRegistry.of(currencyCode);
+  final sign = minor < 0 ? '-' : '';
+  final scale = BigInt.from(10).pow(c.decimals);
+  final abs = BigInt.from(minor.abs());
+  final whole = abs ~/ scale, frac = abs % scale;
+  if (frac == BigInt.zero) return '$sign$whole';
+  final f = frac.toString().padLeft(c.decimals, '0').replaceFirst(RegExp(r'0+$'), '');
+  return '$sign$whole,$f';
+}
