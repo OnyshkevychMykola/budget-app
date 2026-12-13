@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/db/app_database.dart';
 import 'data/repo/accounts_repo.dart';
+import 'data/repo/categories_repo.dart';
 import 'data/repo/ledger_repo.dart';
 import 'data/repo/summary.dart';
+import 'data/repo/txn_repo.dart';
 
 export 'data/repo/summary.dart' show AccountsSummary;
 
@@ -15,6 +17,8 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 
 final accountsRepoProvider = Provider((ref) => AccountsRepo(ref.watch(databaseProvider)));
 final ledgerRepoProvider = Provider((ref) => LedgerRepo(ref.watch(databaseProvider)));
+final categoriesRepoProvider = Provider((ref) => CategoriesRepo(ref.watch(databaseProvider)));
+final txnRepoProvider = Provider((ref) => TxnRepo(ref.watch(databaseProvider)));
 
 /// Recomputes whenever accounts, transactions, transfers, rates or settings change.
 final balancesProvider = StreamProvider<AccountsSummary>((ref) {
