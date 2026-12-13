@@ -36,3 +36,13 @@ BigInt _divRoundHalfAway(BigInt n, BigInt d) {
   if ((an % ad) * BigInt.two >= ad) q += BigInt.one;
   return neg ? -q : q;
 }
+
+/// Rate from [from] to [to] using rates into [base]. Null when a needed rate
+/// is missing or zero.
+double? crossRate(String from, String to, Map<String, double> ratesToBase, String base) {
+  if (from == to) return 1;
+  double? toBase(String c) => c == base ? 1 : ratesToBase[c];
+  final f = toBase(from), t = toBase(to);
+  if (f == null || t == null || f == 0 || t == 0) return null;
+  return f / t;
+}

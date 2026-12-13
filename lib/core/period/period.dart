@@ -41,3 +41,25 @@ Period periodFor(PeriodKind k, DateTime anchor, {int firstWeekday = DateTime.mon
       return Period('${day.year.toString().padLeft(4, '0')}-01-01', '${day.year.toString().padLeft(4, '0')}-12-31');
   }
 }
+
+/// Moves [anchor] by [delta] periods of kind [k]. Month and year moves keep
+/// the day of month, clamped to the target month's length (31 Jan + 1 month
+/// = 28/29 Feb).
+DateTime shiftAnchor(PeriodKind k, DateTime anchor, int delta) {
+  switch (k) {
+    case PeriodKind.day:
+      return DateTime(anchor.year, anchor.month, anchor.day + delta);
+    case PeriodKind.week:
+      return DateTime(anchor.year, anchor.month, anchor.day + 7 * delta);
+    case PeriodKind.month:
+      return _clamped(anchor.year, anchor.month + delta, anchor.day);
+    case PeriodKind.year:
+      return _clamped(anchor.year + delta, anchor.month, anchor.day);
+  }
+}
+
+DateTime _clamped(int year, int month, int day) {
+  final first = DateTime(year, month, 1);
+  final last = DateTime(first.year, first.month + 1, 0).day;
+  return DateTime(first.year, first.month, day > last ? last : day);
+}

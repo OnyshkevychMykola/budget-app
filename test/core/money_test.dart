@@ -75,4 +75,13 @@ void main() {
       expect(convertMinor(1, 'UAH', 'USD', 0.5), 1);
     });
   });
+
+  group('crossRate', () {
+    final r = {'USD': 44.5, 'EUR': 51.9};
+    test('to base', () => expect(crossRate('USD', 'UAH', r, 'UAH'), 44.5));
+    test('from base', () => expect(crossRate('UAH', 'USD', r, 'UAH'), closeTo(1 / 44.5, 1e-12)));
+    test('between two foreign', () => expect(crossRate('EUR', 'USD', r, 'UAH'), closeTo(51.9 / 44.5, 1e-12)));
+    test('same currency', () => expect(crossRate('GBP', 'GBP', r, 'UAH'), 1));
+    test('missing', () => expect(crossRate('GBP', 'UAH', r, 'UAH'), isNull));
+  });
 }
