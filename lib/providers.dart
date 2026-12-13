@@ -10,6 +10,9 @@ import 'data/repo/txn_repo.dart';
 
 export 'data/repo/summary.dart' show AccountsSummary;
 
+/// Today's date; tests pin it.
+final todayProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase.openFile();
   ref.onDispose(db.close);
