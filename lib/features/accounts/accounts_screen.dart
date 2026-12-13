@@ -31,8 +31,16 @@ class AccountsScreen extends ConsumerWidget {
       body: summary.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Помилка: $e')),
-        data: (s) => s.accounts.isEmpty ? const StartCard() : _List(s),
+        data: (s) => s.allAccounts.isEmpty ? const StartCard() : _List(s),
       ),
+      floatingActionButton: summary.value?.allAccounts.isEmpty ?? true
+          ? null
+          : FloatingActionButton(
+              tooltip: 'Додати рахунок',
+              onPressed: () => context.push('/accounts/new'),
+              child: const Icon(Icons.add, size: 32),
+            ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 }
@@ -43,8 +51,24 @@ class _List extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final archived = s.allAccounts.where((a) => a.isArchived).toList();
+    Widget action(IconData icon, String label, String route) => Expanded(
+          child: InkWell(
+            onTap: () => context.push(route),
+            child: Column(children: [
+              Container(
+                width: 66,
+                height: 66,
+                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
+                child: Icon(icon, color: Colors.white, size: 34),
+              ),
+              const SizedBox(height: 8),
+              Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: AppColors.text)),
+            ]),
+          ),
+        );
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 96),
       children: [
         const SizedBox(height: 24),
         const Center(child: Text('Загалом:', style: TextStyle(fontSize: 22, color: AppColors.textSecondary))),
@@ -61,7 +85,12 @@ class _List extends StatelessWidget {
               style: const TextStyle(fontSize: 15, color: AppColors.error),
             ),
           ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
+        Row(children: [
+          action(Icons.history, 'Історія переказів', '/transfers'),
+          action(Icons.swap_horiz, 'Новий переказ', '/transfers/new'),
+        ]),
+        const SizedBox(height: 16),
         for (final (a, balance) in s.accounts)
           Card(
             child: ListTile(
@@ -73,7 +102,21 @@ class _List extends StatelessWidget {
               ),
               title: Text(a.title, style: const TextStyle(fontSize: 18)),
               trailing: Text(formatMoney(balance, a.currencyCode), style: const TextStyle(fontSize: 18)),
+              onTap: () => context.push('/accounts/${a.uid}/edit'),
             ),
+          ),
+        if (archived.isNotEmpty)
+          ExpansionTile(
+            title: Text('Архів (${archived.length})', style: const TextStyle(color: AppColors.textSecondary)),
+            children: [
+              for (final a in archived)
+                ListTile(
+                  leading: Icon(iconFor(a.icon), color: Color(a.color)),
+                  title: Text(a.title),
+                  trailing: Text(formatMoney(s.allBalances[a.uid] ?? 0, a.currencyCode)),
+                  onTap: () => context.push('/accounts/${a.uid}/edit'),
+                ),
+            ],
           ),
       ],
     );
