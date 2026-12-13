@@ -67,6 +67,18 @@ void main() {
     await disposeApp(t, db);
   });
 
+  testWidgets('double tap on fresh start creates one account', (t) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    await pumpApp(t, db);
+    await t.tap(find.text('Почати з нуля'));
+    await t.tap(find.text('Почати з нуля'), warnIfMissed: false);
+    await settleDb(t);
+    expect(find.text('Головний'), findsOneWidget);
+    expect(await t.runAsync(() => db.select(db.accounts).get()), hasLength(1));
+    expect(await t.runAsync(() => db.select(db.categories).get()), hasLength(15));
+    await disposeApp(t, db);
+  });
+
   testWidgets('fresh start creates the main UAH account', (t) async {
     final db = AppDatabase(NativeDatabase.memory());
     await pumpApp(t, db);

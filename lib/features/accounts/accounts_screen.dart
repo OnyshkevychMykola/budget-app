@@ -6,7 +6,7 @@ import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/money/currency.dart';
 import '../../core/money/money_format.dart';
-import '../../data/repo/accounts_repo.dart';
+import '../start/start_card.dart';
 import '../../providers.dart';
 
 class AccountsScreen extends ConsumerWidget {
@@ -29,7 +29,7 @@ class AccountsScreen extends ConsumerWidget {
       body: summary.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Помилка: $e')),
-        data: (s) => s.accounts.isEmpty ? const _Empty() : _List(s),
+        data: (s) => s.accounts.isEmpty ? const StartCard() : _List(s),
       ),
     );
   }
@@ -81,37 +81,3 @@ class _List extends StatelessWidget {
 /// `без курсу: ETH, SOL` — currencies left out of the total.
 String missingRatesLabel(Set<String> codes) =>
     'без курсу: ${(codes.map((c) => CurrencyRegistry.of(c).symbol).toList()..sort()).join(', ')}';
-
-class _Empty extends ConsumerWidget {
-  const _Empty();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Ще немає рахунків', style: TextStyle(fontSize: 22, color: AppColors.text)),
-            const SizedBox(height: 32),
-            FilledButton(
-              onPressed: () => context.push('/import'),
-              child: const Text('Імпортувати з бекапу'),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => ref.read(accountsRepoProvider).create(const AccountDraft(
-                    title: 'Головний',
-                    icon: 'money',
-                    color: 0xFF9BB38C,
-                    currencyCode: 'UAH',
-                  )),
-              child: const Text('Почати з нуля'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
