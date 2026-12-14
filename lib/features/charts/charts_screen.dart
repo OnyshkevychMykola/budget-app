@@ -59,17 +59,19 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
     final summary = ref.watch(balancesProvider).value;
     final all = ref.watch(_chartTxnsProvider).value;
     final cats = ref.watch(categoriesByUidProvider).value ?? const <String, Category>{};
+    final firstWeekday = ref.watch(prefsProvider.select((p) => p?.firstWeekday ?? DateTime.monday));
 
     final txns = all == null
         ? const <TxnRec>[]
         : [for (final t in all) if (_accountUid == null || t.accountUid == _accountUid) t];
     final first = txns.isEmpty ? null : txns.map((t) => t.date).reduce((a, b) => a.compareTo(b) < 0 ? a : b);
-    final buckets = bucketsFor(_grouping, anchor, firstDataDate: first ?? _iso(today));
+    final buckets = bucketsFor(_grouping, anchor, firstDataDate: first ?? _iso(today), firstWeekday: firstWeekday);
     final groups = _groups(buckets, txns, cats);
     final hasData = groups.any((g) => g.semanticsLabel.isNotEmpty);
 
     final canMove = _grouping != ChartGrouping.years;
-    final showNext = canMove && bucketsTitle(_grouping, anchor) != bucketsTitle(_grouping, today);
+    final showNext = canMove && bucketsTitle(_grouping, anchor, firstWeekday: firstWeekday) !=
+        bucketsTitle(_grouping, today, firstWeekday: firstWeekday);
     final account = summary?.allAccounts.where((a) => a.uid == _accountUid).firstOrNull;
     final sel = _selected;
 
@@ -113,7 +115,7 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
                         : null,
                   ),
                   Expanded(
-                    child: Text(bucketsTitle(_grouping, anchor),
+                    child: Text(bucketsTitle(_grouping, anchor, firstWeekday: firstWeekday),
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 18, color: AppColors.text, decoration: TextDecoration.underline)),
                   ),

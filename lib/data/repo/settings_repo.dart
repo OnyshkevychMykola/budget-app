@@ -3,6 +3,34 @@ import '../db/app_database.dart';
 
 enum AppTheme { system, light, dark }
 
+int _parseFirstWeekday(String? s) {
+  final v = int.tryParse(s ?? '');
+  return v != null && v >= DateTime.monday && v <= DateTime.sunday ? v : DateTime.monday;
+}
+
+PeriodKind _parseDefaultPeriod(String? s) => PeriodKind.values.where((k) => k.name == s).firstOrNull ?? PeriodKind.week;
+
+/// The display preferences, parsed from a `settings` snapshot (unknown
+/// values fall back to the defaults, like [SettingsRepo]).
+class Prefs {
+  const Prefs({this.firstWeekday = DateTime.monday, this.defaultPeriod = PeriodKind.week});
+
+  factory Prefs.fromMap(Map<String, String> m) => Prefs(
+        firstWeekday: _parseFirstWeekday(m[SettingsRepo._firstWeekday]),
+        defaultPeriod: _parseDefaultPeriod(m[SettingsRepo._defaultPeriod]),
+      );
+
+  final int firstWeekday;
+  final PeriodKind defaultPeriod;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Prefs && other.firstWeekday == firstWeekday && other.defaultPeriod == defaultPeriod;
+
+  @override
+  int get hashCode => Object.hash(firstWeekday, defaultPeriod);
+}
+
 /// Typed access to the key/value `settings` table.
 class SettingsRepo {
   SettingsRepo(this._db);
@@ -29,17 +57,11 @@ class SettingsRepo {
   Stream<Map<String, String>> watchAll() =>
       _db.select(_db.settings).watch().map((rows) => {for (final r in rows) r.key: r.value});
 
-  Future<int> firstWeekday() async {
-    final v = int.tryParse(await _get(_firstWeekday) ?? '');
-    return v != null && v >= DateTime.monday && v <= DateTime.sunday ? v : DateTime.monday;
-  }
+  Future<int> firstWeekday() async => _parseFirstWeekday(await _get(_firstWeekday));
 
   Future<void> setFirstWeekday(int v) => _set(_firstWeekday, '$v');
 
-  Future<PeriodKind> defaultPeriod() async {
-    final v = await _get(_defaultPeriod);
-    return PeriodKind.values.where((k) => k.name == v).firstOrNull ?? PeriodKind.week;
-  }
+  Future<PeriodKind> defaultPeriod() async => _parseDefaultPeriod(await _get(_defaultPeriod));
 
   Future<void> setDefaultPeriod(PeriodKind k) => _set(_defaultPeriod, k.name);
 

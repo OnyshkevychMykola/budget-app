@@ -57,3 +57,9 @@ final categoriesByUidProvider = StreamProvider<Map<String, Category>>((ref) {
 /// All stored settings as a key/value map, live.
 final settingsProvider =
     StreamProvider<Map<String, String>>((ref) => ref.watch(settingsRepoProvider).watchAll());
+
+/// Display preferences; null until the settings table has been read.
+final prefsProvider = Provider<Prefs?>((ref) {
+  final m = ref.watch(settingsProvider).value;
+  return m == null ? null : Prefs.fromMap(m);
+});

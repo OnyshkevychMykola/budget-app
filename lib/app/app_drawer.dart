@@ -46,6 +46,7 @@ class AppDrawer extends StatelessWidget {
               item(AppIcons.tag, 'Категорії', () => go('/categories')),
               item(AppIcons.repeat, 'Регулярні платежі', () => go('/reminders')),
               item(AppIcons.downloadSimple, 'Імпорт з бекапу', () => go('/import', push: true)),
+              item(AppIcons.gear, 'Налаштування', () => go('/settings')),
             ],
           ),
         ),

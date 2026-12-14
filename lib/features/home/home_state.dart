@@ -6,6 +6,7 @@ import '../../core/balance/shares.dart';
 import '../../core/period/labels.dart';
 import '../../core/period/period.dart';
 import '../../data/db/app_database.dart';
+import '../../data/repo/settings_repo.dart';
 import '../../providers.dart';
 
 /// What the home screen shows: type, period and account («Загалом» = null).
@@ -16,6 +17,7 @@ class HomeFilter {
     required this.anchor,
     this.custom,
     this.accountUid,
+    this.firstWeekday = DateTime.monday,
   });
 
   /// `Expense` or `Income`.
@@ -26,35 +28,59 @@ class HomeFilter {
   final DateTime anchor;
   final Period? custom;
   final String? accountUid;
+  final int firstWeekday;
 
-  Period get period => kind == null ? custom! : periodFor(kind!, anchor);
+  Period get period => kind == null ? custom! : periodFor(kind!, anchor, firstWeekday: firstWeekday);
 
   HomeFilter copyWith({String? type, PeriodKind? kind, DateTime? anchor, Period? custom, bool clearKind = false,
-          String? accountUid, bool clearAccount = false}) =>
+          String? accountUid, bool clearAccount = false, int? firstWeekday}) =>
       HomeFilter(
         type: type ?? this.type,
         kind: clearKind ? null : (kind ?? this.kind),
         anchor: anchor ?? this.anchor,
         custom: custom ?? this.custom,
         accountUid: clearAccount ? null : (accountUid ?? this.accountUid),
+        firstWeekday: firstWeekday ?? this.firstWeekday,
       );
 }
 
 class HomeFilterNotifier extends Notifier<HomeFilter> {
+  /// The user picked a period themselves: the default no longer applies.
+  bool _kindChosen = false;
+
   @override
-  HomeFilter build() => HomeFilter(type: 'Expense', kind: PeriodKind.week, anchor: ref.read(todayProvider)());
+  HomeFilter build() {
+    // Settings load asynchronously; apply them as they arrive.
+    ref.listen<Prefs?>(prefsProvider, (_, p) {
+      if (p == null) return;
+      state = state.copyWith(
+          firstWeekday: p.firstWeekday, kind: _kindChosen || state.kind == null ? null : p.defaultPeriod);
+    });
+    final p = ref.read(prefsProvider);
+    return HomeFilter(
+      type: 'Expense',
+      kind: p?.defaultPeriod ?? PeriodKind.week,
+      anchor: ref.read(todayProvider)(),
+      firstWeekday: p?.firstWeekday ?? DateTime.monday,
+    );
+  }
 
   void setType(String type) => state = state.copyWith(type: type);
 
-  void setKind(PeriodKind kind) =>
-      state = state.copyWith(kind: kind, anchor: state.kind == null ? ref.read(todayProvider)() : state.anchor);
+  void setKind(PeriodKind kind) {
+    _kindChosen = true;
+    state = state.copyWith(kind: kind, anchor: state.kind == null ? ref.read(todayProvider)() : state.anchor);
+  }
 
   void shift(int delta) {
     if (state.kind == null) return;
     state = state.copyWith(anchor: shiftAnchor(state.kind!, state.anchor, delta));
   }
 
-  void setCustom(Period p) => state = state.copyWith(custom: p, clearKind: true);
+  void setCustom(Period p) {
+    _kindChosen = true;
+    state = state.copyWith(custom: p, clearKind: true);
+  }
 
   void setAccount(String? uid) => state = uid == null ? state.copyWith(clearAccount: true) : state.copyWith(accountUid: uid);
 }
