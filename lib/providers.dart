@@ -5,6 +5,7 @@ import 'data/db/app_database.dart';
 import 'data/repo/accounts_repo.dart';
 import 'data/repo/categories_repo.dart';
 import 'data/repo/ledger_repo.dart';
+import 'data/repo/settings_repo.dart';
 import 'data/repo/summary.dart';
 import 'data/repo/transfer_repo.dart';
 import 'data/repo/txn_repo.dart';
@@ -24,6 +25,7 @@ final accountsRepoProvider = Provider((ref) => AccountsRepo(ref.watch(databasePr
 final ledgerRepoProvider = Provider((ref) => LedgerRepo(ref.watch(databaseProvider)));
 final categoriesRepoProvider = Provider((ref) => CategoriesRepo(ref.watch(databaseProvider)));
 final txnRepoProvider = Provider((ref) => TxnRepo(ref.watch(databaseProvider)));
+final settingsRepoProvider = Provider((ref) => SettingsRepo(ref.watch(databaseProvider)));
 final transferRepoProvider = Provider((ref) => TransferRepo(ref.watch(databaseProvider)));
 
 /// Recomputes whenever accounts, transactions, transfers, rates or settings change.
@@ -43,3 +45,7 @@ final categoriesByUidProvider = StreamProvider<Map<String, Category>>((ref) {
       .map((list) => {for (final c in list) c.uid: c});
 });
 
+
+/// All stored settings as a key/value map, live.
+final settingsProvider =
+    StreamProvider<Map<String, String>>((ref) => ref.watch(settingsRepoProvider).watchAll());

@@ -93,3 +93,34 @@ class Settings extends Table {
   @override
   Set<Column> get primaryKey => {key};
 }
+
+/// Reminders and regular payments (one table, told apart by [kind]).
+@DataClassName('Reminder')
+class Reminders extends Table with SyncColumns {
+  /// `reminding` or `regularPayment`.
+  TextColumn get kind => text()();
+  TextColumn get title => text()();
+
+  /// `Expense` or `Income`.
+  TextColumn get type => text()();
+  TextColumn get accountUid => text().nullable()();
+  TextColumn get categoryUid => text().nullable()();
+
+  /// Minor units of [currencyCode].
+  IntColumn get amount => integer().nullable()();
+  TextColumn get currencyCode => text().nullable()();
+
+  /// `Once`, `Day`, `Week`, `Month`, `Quarter` or `Year`.
+  TextColumn get period => text()();
+
+  /// Local calendar date `YYYY-MM-DD`.
+  TextColumn get startDate => text()();
+
+  /// Local time `HH:mm`.
+  TextColumn get time => text()();
+  TextColumn get endDate => text().nullable()();
+  BoolColumn get addAutomatically => boolean()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+  TextColumn get lastAddedDate => text().nullable()();
+  TextColumn get comment => text().withDefault(const Constant(''))();
+}

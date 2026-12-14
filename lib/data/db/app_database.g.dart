@@ -3638,6 +3638,1082 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   }
 }
 
+class $RemindersTable extends Reminders
+    with TableInfo<$RemindersTable, Reminder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdMeta = const VerificationMeta(
+    'created',
+  );
+  @override
+  late final GeneratedColumn<String> created = GeneratedColumn<String>(
+    'created',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedMeta = const VerificationMeta(
+    'modified',
+  );
+  @override
+  late final GeneratedColumn<String> modified = GeneratedColumn<String>(
+    'modified',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isRemovedMeta = const VerificationMeta(
+    'isRemoved',
+  );
+  @override
+  late final GeneratedColumn<bool> isRemoved = GeneratedColumn<bool>(
+    'is_removed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_removed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountUidMeta = const VerificationMeta(
+    'accountUid',
+  );
+  @override
+  late final GeneratedColumn<String> accountUid = GeneratedColumn<String>(
+    'account_uid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryUidMeta = const VerificationMeta(
+    'categoryUid',
+  );
+  @override
+  late final GeneratedColumn<String> categoryUid = GeneratedColumn<String>(
+    'category_uid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currencyCodeMeta = const VerificationMeta(
+    'currencyCode',
+  );
+  @override
+  late final GeneratedColumn<String> currencyCode = GeneratedColumn<String>(
+    'currency_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _periodMeta = const VerificationMeta('period');
+  @override
+  late final GeneratedColumn<String> period = GeneratedColumn<String>(
+    'period',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timeMeta = const VerificationMeta('time');
+  @override
+  late final GeneratedColumn<String> time = GeneratedColumn<String>(
+    'time',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDateMeta = const VerificationMeta(
+    'endDate',
+  );
+  @override
+  late final GeneratedColumn<String> endDate = GeneratedColumn<String>(
+    'end_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addAutomaticallyMeta = const VerificationMeta(
+    'addAutomatically',
+  );
+  @override
+  late final GeneratedColumn<bool> addAutomatically = GeneratedColumn<bool>(
+    'add_automatically',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("add_automatically" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastAddedDateMeta = const VerificationMeta(
+    'lastAddedDate',
+  );
+  @override
+  late final GeneratedColumn<String> lastAddedDate = GeneratedColumn<String>(
+    'last_added_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _commentMeta = const VerificationMeta(
+    'comment',
+  );
+  @override
+  late final GeneratedColumn<String> comment = GeneratedColumn<String>(
+    'comment',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uid,
+    created,
+    modified,
+    isRemoved,
+    kind,
+    title,
+    type,
+    accountUid,
+    categoryUid,
+    amount,
+    currencyCode,
+    period,
+    startDate,
+    time,
+    endDate,
+    addAutomatically,
+    enabled,
+    lastAddedDate,
+    comment,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Reminder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('created')) {
+      context.handle(
+        _createdMeta,
+        created.isAcceptableOrUnknown(data['created']!, _createdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdMeta);
+    }
+    if (data.containsKey('modified')) {
+      context.handle(
+        _modifiedMeta,
+        modified.isAcceptableOrUnknown(data['modified']!, _modifiedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedMeta);
+    }
+    if (data.containsKey('is_removed')) {
+      context.handle(
+        _isRemovedMeta,
+        isRemoved.isAcceptableOrUnknown(data['is_removed']!, _isRemovedMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('account_uid')) {
+      context.handle(
+        _accountUidMeta,
+        accountUid.isAcceptableOrUnknown(data['account_uid']!, _accountUidMeta),
+      );
+    }
+    if (data.containsKey('category_uid')) {
+      context.handle(
+        _categoryUidMeta,
+        categoryUid.isAcceptableOrUnknown(
+          data['category_uid']!,
+          _categoryUidMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('currency_code')) {
+      context.handle(
+        _currencyCodeMeta,
+        currencyCode.isAcceptableOrUnknown(
+          data['currency_code']!,
+          _currencyCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('period')) {
+      context.handle(
+        _periodMeta,
+        period.isAcceptableOrUnknown(data['period']!, _periodMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_periodMeta);
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDateMeta);
+    }
+    if (data.containsKey('time')) {
+      context.handle(
+        _timeMeta,
+        time.isAcceptableOrUnknown(data['time']!, _timeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timeMeta);
+    }
+    if (data.containsKey('end_date')) {
+      context.handle(
+        _endDateMeta,
+        endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
+      );
+    }
+    if (data.containsKey('add_automatically')) {
+      context.handle(
+        _addAutomaticallyMeta,
+        addAutomatically.isAcceptableOrUnknown(
+          data['add_automatically']!,
+          _addAutomaticallyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_addAutomaticallyMeta);
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    }
+    if (data.containsKey('last_added_date')) {
+      context.handle(
+        _lastAddedDateMeta,
+        lastAddedDate.isAcceptableOrUnknown(
+          data['last_added_date']!,
+          _lastAddedDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('comment')) {
+      context.handle(
+        _commentMeta,
+        comment.isAcceptableOrUnknown(data['comment']!, _commentMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uid};
+  @override
+  Reminder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Reminder(
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      created: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created'],
+      )!,
+      modified: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modified'],
+      )!,
+      isRemoved: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_removed'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      accountUid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_uid'],
+      ),
+      categoryUid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_uid'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      ),
+      currencyCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency_code'],
+      ),
+      period: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period'],
+      )!,
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      )!,
+      time: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}time'],
+      )!,
+      endDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_date'],
+      ),
+      addAutomatically: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}add_automatically'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      lastAddedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_added_date'],
+      ),
+      comment: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}comment'],
+      )!,
+    );
+  }
+
+  @override
+  $RemindersTable createAlias(String alias) {
+    return $RemindersTable(attachedDatabase, alias);
+  }
+}
+
+class Reminder extends DataClass implements Insertable<Reminder> {
+  final String uid;
+  final String created;
+  final String modified;
+  final bool isRemoved;
+
+  /// `reminding` or `regularPayment`.
+  final String kind;
+  final String title;
+
+  /// `Expense` or `Income`.
+  final String type;
+  final String? accountUid;
+  final String? categoryUid;
+
+  /// Minor units of [currencyCode].
+  final int? amount;
+  final String? currencyCode;
+
+  /// `Once`, `Day`, `Week`, `Month`, `Quarter` or `Year`.
+  final String period;
+
+  /// Local calendar date `YYYY-MM-DD`.
+  final String startDate;
+
+  /// Local time `HH:mm`.
+  final String time;
+  final String? endDate;
+  final bool addAutomatically;
+  final bool enabled;
+  final String? lastAddedDate;
+  final String comment;
+  const Reminder({
+    required this.uid,
+    required this.created,
+    required this.modified,
+    required this.isRemoved,
+    required this.kind,
+    required this.title,
+    required this.type,
+    this.accountUid,
+    this.categoryUid,
+    this.amount,
+    this.currencyCode,
+    required this.period,
+    required this.startDate,
+    required this.time,
+    this.endDate,
+    required this.addAutomatically,
+    required this.enabled,
+    this.lastAddedDate,
+    required this.comment,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uid'] = Variable<String>(uid);
+    map['created'] = Variable<String>(created);
+    map['modified'] = Variable<String>(modified);
+    map['is_removed'] = Variable<bool>(isRemoved);
+    map['kind'] = Variable<String>(kind);
+    map['title'] = Variable<String>(title);
+    map['type'] = Variable<String>(type);
+    if (!nullToAbsent || accountUid != null) {
+      map['account_uid'] = Variable<String>(accountUid);
+    }
+    if (!nullToAbsent || categoryUid != null) {
+      map['category_uid'] = Variable<String>(categoryUid);
+    }
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
+    if (!nullToAbsent || currencyCode != null) {
+      map['currency_code'] = Variable<String>(currencyCode);
+    }
+    map['period'] = Variable<String>(period);
+    map['start_date'] = Variable<String>(startDate);
+    map['time'] = Variable<String>(time);
+    if (!nullToAbsent || endDate != null) {
+      map['end_date'] = Variable<String>(endDate);
+    }
+    map['add_automatically'] = Variable<bool>(addAutomatically);
+    map['enabled'] = Variable<bool>(enabled);
+    if (!nullToAbsent || lastAddedDate != null) {
+      map['last_added_date'] = Variable<String>(lastAddedDate);
+    }
+    map['comment'] = Variable<String>(comment);
+    return map;
+  }
+
+  RemindersCompanion toCompanion(bool nullToAbsent) {
+    return RemindersCompanion(
+      uid: Value(uid),
+      created: Value(created),
+      modified: Value(modified),
+      isRemoved: Value(isRemoved),
+      kind: Value(kind),
+      title: Value(title),
+      type: Value(type),
+      accountUid: accountUid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountUid),
+      categoryUid: categoryUid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryUid),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      currencyCode: currencyCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currencyCode),
+      period: Value(period),
+      startDate: Value(startDate),
+      time: Value(time),
+      endDate: endDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDate),
+      addAutomatically: Value(addAutomatically),
+      enabled: Value(enabled),
+      lastAddedDate: lastAddedDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAddedDate),
+      comment: Value(comment),
+    );
+  }
+
+  factory Reminder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Reminder(
+      uid: serializer.fromJson<String>(json['uid']),
+      created: serializer.fromJson<String>(json['created']),
+      modified: serializer.fromJson<String>(json['modified']),
+      isRemoved: serializer.fromJson<bool>(json['isRemoved']),
+      kind: serializer.fromJson<String>(json['kind']),
+      title: serializer.fromJson<String>(json['title']),
+      type: serializer.fromJson<String>(json['type']),
+      accountUid: serializer.fromJson<String?>(json['accountUid']),
+      categoryUid: serializer.fromJson<String?>(json['categoryUid']),
+      amount: serializer.fromJson<int?>(json['amount']),
+      currencyCode: serializer.fromJson<String?>(json['currencyCode']),
+      period: serializer.fromJson<String>(json['period']),
+      startDate: serializer.fromJson<String>(json['startDate']),
+      time: serializer.fromJson<String>(json['time']),
+      endDate: serializer.fromJson<String?>(json['endDate']),
+      addAutomatically: serializer.fromJson<bool>(json['addAutomatically']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      lastAddedDate: serializer.fromJson<String?>(json['lastAddedDate']),
+      comment: serializer.fromJson<String>(json['comment']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uid': serializer.toJson<String>(uid),
+      'created': serializer.toJson<String>(created),
+      'modified': serializer.toJson<String>(modified),
+      'isRemoved': serializer.toJson<bool>(isRemoved),
+      'kind': serializer.toJson<String>(kind),
+      'title': serializer.toJson<String>(title),
+      'type': serializer.toJson<String>(type),
+      'accountUid': serializer.toJson<String?>(accountUid),
+      'categoryUid': serializer.toJson<String?>(categoryUid),
+      'amount': serializer.toJson<int?>(amount),
+      'currencyCode': serializer.toJson<String?>(currencyCode),
+      'period': serializer.toJson<String>(period),
+      'startDate': serializer.toJson<String>(startDate),
+      'time': serializer.toJson<String>(time),
+      'endDate': serializer.toJson<String?>(endDate),
+      'addAutomatically': serializer.toJson<bool>(addAutomatically),
+      'enabled': serializer.toJson<bool>(enabled),
+      'lastAddedDate': serializer.toJson<String?>(lastAddedDate),
+      'comment': serializer.toJson<String>(comment),
+    };
+  }
+
+  Reminder copyWith({
+    String? uid,
+    String? created,
+    String? modified,
+    bool? isRemoved,
+    String? kind,
+    String? title,
+    String? type,
+    Value<String?> accountUid = const Value.absent(),
+    Value<String?> categoryUid = const Value.absent(),
+    Value<int?> amount = const Value.absent(),
+    Value<String?> currencyCode = const Value.absent(),
+    String? period,
+    String? startDate,
+    String? time,
+    Value<String?> endDate = const Value.absent(),
+    bool? addAutomatically,
+    bool? enabled,
+    Value<String?> lastAddedDate = const Value.absent(),
+    String? comment,
+  }) => Reminder(
+    uid: uid ?? this.uid,
+    created: created ?? this.created,
+    modified: modified ?? this.modified,
+    isRemoved: isRemoved ?? this.isRemoved,
+    kind: kind ?? this.kind,
+    title: title ?? this.title,
+    type: type ?? this.type,
+    accountUid: accountUid.present ? accountUid.value : this.accountUid,
+    categoryUid: categoryUid.present ? categoryUid.value : this.categoryUid,
+    amount: amount.present ? amount.value : this.amount,
+    currencyCode: currencyCode.present ? currencyCode.value : this.currencyCode,
+    period: period ?? this.period,
+    startDate: startDate ?? this.startDate,
+    time: time ?? this.time,
+    endDate: endDate.present ? endDate.value : this.endDate,
+    addAutomatically: addAutomatically ?? this.addAutomatically,
+    enabled: enabled ?? this.enabled,
+    lastAddedDate: lastAddedDate.present
+        ? lastAddedDate.value
+        : this.lastAddedDate,
+    comment: comment ?? this.comment,
+  );
+  Reminder copyWithCompanion(RemindersCompanion data) {
+    return Reminder(
+      uid: data.uid.present ? data.uid.value : this.uid,
+      created: data.created.present ? data.created.value : this.created,
+      modified: data.modified.present ? data.modified.value : this.modified,
+      isRemoved: data.isRemoved.present ? data.isRemoved.value : this.isRemoved,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      title: data.title.present ? data.title.value : this.title,
+      type: data.type.present ? data.type.value : this.type,
+      accountUid: data.accountUid.present
+          ? data.accountUid.value
+          : this.accountUid,
+      categoryUid: data.categoryUid.present
+          ? data.categoryUid.value
+          : this.categoryUid,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      currencyCode: data.currencyCode.present
+          ? data.currencyCode.value
+          : this.currencyCode,
+      period: data.period.present ? data.period.value : this.period,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      time: data.time.present ? data.time.value : this.time,
+      endDate: data.endDate.present ? data.endDate.value : this.endDate,
+      addAutomatically: data.addAutomatically.present
+          ? data.addAutomatically.value
+          : this.addAutomatically,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      lastAddedDate: data.lastAddedDate.present
+          ? data.lastAddedDate.value
+          : this.lastAddedDate,
+      comment: data.comment.present ? data.comment.value : this.comment,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Reminder(')
+          ..write('uid: $uid, ')
+          ..write('created: $created, ')
+          ..write('modified: $modified, ')
+          ..write('isRemoved: $isRemoved, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('type: $type, ')
+          ..write('accountUid: $accountUid, ')
+          ..write('categoryUid: $categoryUid, ')
+          ..write('amount: $amount, ')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('period: $period, ')
+          ..write('startDate: $startDate, ')
+          ..write('time: $time, ')
+          ..write('endDate: $endDate, ')
+          ..write('addAutomatically: $addAutomatically, ')
+          ..write('enabled: $enabled, ')
+          ..write('lastAddedDate: $lastAddedDate, ')
+          ..write('comment: $comment')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    uid,
+    created,
+    modified,
+    isRemoved,
+    kind,
+    title,
+    type,
+    accountUid,
+    categoryUid,
+    amount,
+    currencyCode,
+    period,
+    startDate,
+    time,
+    endDate,
+    addAutomatically,
+    enabled,
+    lastAddedDate,
+    comment,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Reminder &&
+          other.uid == this.uid &&
+          other.created == this.created &&
+          other.modified == this.modified &&
+          other.isRemoved == this.isRemoved &&
+          other.kind == this.kind &&
+          other.title == this.title &&
+          other.type == this.type &&
+          other.accountUid == this.accountUid &&
+          other.categoryUid == this.categoryUid &&
+          other.amount == this.amount &&
+          other.currencyCode == this.currencyCode &&
+          other.period == this.period &&
+          other.startDate == this.startDate &&
+          other.time == this.time &&
+          other.endDate == this.endDate &&
+          other.addAutomatically == this.addAutomatically &&
+          other.enabled == this.enabled &&
+          other.lastAddedDate == this.lastAddedDate &&
+          other.comment == this.comment);
+}
+
+class RemindersCompanion extends UpdateCompanion<Reminder> {
+  final Value<String> uid;
+  final Value<String> created;
+  final Value<String> modified;
+  final Value<bool> isRemoved;
+  final Value<String> kind;
+  final Value<String> title;
+  final Value<String> type;
+  final Value<String?> accountUid;
+  final Value<String?> categoryUid;
+  final Value<int?> amount;
+  final Value<String?> currencyCode;
+  final Value<String> period;
+  final Value<String> startDate;
+  final Value<String> time;
+  final Value<String?> endDate;
+  final Value<bool> addAutomatically;
+  final Value<bool> enabled;
+  final Value<String?> lastAddedDate;
+  final Value<String> comment;
+  final Value<int> rowid;
+  const RemindersCompanion({
+    this.uid = const Value.absent(),
+    this.created = const Value.absent(),
+    this.modified = const Value.absent(),
+    this.isRemoved = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.title = const Value.absent(),
+    this.type = const Value.absent(),
+    this.accountUid = const Value.absent(),
+    this.categoryUid = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currencyCode = const Value.absent(),
+    this.period = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.time = const Value.absent(),
+    this.endDate = const Value.absent(),
+    this.addAutomatically = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.lastAddedDate = const Value.absent(),
+    this.comment = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RemindersCompanion.insert({
+    required String uid,
+    required String created,
+    required String modified,
+    this.isRemoved = const Value.absent(),
+    required String kind,
+    required String title,
+    required String type,
+    this.accountUid = const Value.absent(),
+    this.categoryUid = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currencyCode = const Value.absent(),
+    required String period,
+    required String startDate,
+    required String time,
+    this.endDate = const Value.absent(),
+    required bool addAutomatically,
+    this.enabled = const Value.absent(),
+    this.lastAddedDate = const Value.absent(),
+    this.comment = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : uid = Value(uid),
+       created = Value(created),
+       modified = Value(modified),
+       kind = Value(kind),
+       title = Value(title),
+       type = Value(type),
+       period = Value(period),
+       startDate = Value(startDate),
+       time = Value(time),
+       addAutomatically = Value(addAutomatically);
+  static Insertable<Reminder> custom({
+    Expression<String>? uid,
+    Expression<String>? created,
+    Expression<String>? modified,
+    Expression<bool>? isRemoved,
+    Expression<String>? kind,
+    Expression<String>? title,
+    Expression<String>? type,
+    Expression<String>? accountUid,
+    Expression<String>? categoryUid,
+    Expression<int>? amount,
+    Expression<String>? currencyCode,
+    Expression<String>? period,
+    Expression<String>? startDate,
+    Expression<String>? time,
+    Expression<String>? endDate,
+    Expression<bool>? addAutomatically,
+    Expression<bool>? enabled,
+    Expression<String>? lastAddedDate,
+    Expression<String>? comment,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uid != null) 'uid': uid,
+      if (created != null) 'created': created,
+      if (modified != null) 'modified': modified,
+      if (isRemoved != null) 'is_removed': isRemoved,
+      if (kind != null) 'kind': kind,
+      if (title != null) 'title': title,
+      if (type != null) 'type': type,
+      if (accountUid != null) 'account_uid': accountUid,
+      if (categoryUid != null) 'category_uid': categoryUid,
+      if (amount != null) 'amount': amount,
+      if (currencyCode != null) 'currency_code': currencyCode,
+      if (period != null) 'period': period,
+      if (startDate != null) 'start_date': startDate,
+      if (time != null) 'time': time,
+      if (endDate != null) 'end_date': endDate,
+      if (addAutomatically != null) 'add_automatically': addAutomatically,
+      if (enabled != null) 'enabled': enabled,
+      if (lastAddedDate != null) 'last_added_date': lastAddedDate,
+      if (comment != null) 'comment': comment,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RemindersCompanion copyWith({
+    Value<String>? uid,
+    Value<String>? created,
+    Value<String>? modified,
+    Value<bool>? isRemoved,
+    Value<String>? kind,
+    Value<String>? title,
+    Value<String>? type,
+    Value<String?>? accountUid,
+    Value<String?>? categoryUid,
+    Value<int?>? amount,
+    Value<String?>? currencyCode,
+    Value<String>? period,
+    Value<String>? startDate,
+    Value<String>? time,
+    Value<String?>? endDate,
+    Value<bool>? addAutomatically,
+    Value<bool>? enabled,
+    Value<String?>? lastAddedDate,
+    Value<String>? comment,
+    Value<int>? rowid,
+  }) {
+    return RemindersCompanion(
+      uid: uid ?? this.uid,
+      created: created ?? this.created,
+      modified: modified ?? this.modified,
+      isRemoved: isRemoved ?? this.isRemoved,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      type: type ?? this.type,
+      accountUid: accountUid ?? this.accountUid,
+      categoryUid: categoryUid ?? this.categoryUid,
+      amount: amount ?? this.amount,
+      currencyCode: currencyCode ?? this.currencyCode,
+      period: period ?? this.period,
+      startDate: startDate ?? this.startDate,
+      time: time ?? this.time,
+      endDate: endDate ?? this.endDate,
+      addAutomatically: addAutomatically ?? this.addAutomatically,
+      enabled: enabled ?? this.enabled,
+      lastAddedDate: lastAddedDate ?? this.lastAddedDate,
+      comment: comment ?? this.comment,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (created.present) {
+      map['created'] = Variable<String>(created.value);
+    }
+    if (modified.present) {
+      map['modified'] = Variable<String>(modified.value);
+    }
+    if (isRemoved.present) {
+      map['is_removed'] = Variable<bool>(isRemoved.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (accountUid.present) {
+      map['account_uid'] = Variable<String>(accountUid.value);
+    }
+    if (categoryUid.present) {
+      map['category_uid'] = Variable<String>(categoryUid.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (currencyCode.present) {
+      map['currency_code'] = Variable<String>(currencyCode.value);
+    }
+    if (period.present) {
+      map['period'] = Variable<String>(period.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (time.present) {
+      map['time'] = Variable<String>(time.value);
+    }
+    if (endDate.present) {
+      map['end_date'] = Variable<String>(endDate.value);
+    }
+    if (addAutomatically.present) {
+      map['add_automatically'] = Variable<bool>(addAutomatically.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (lastAddedDate.present) {
+      map['last_added_date'] = Variable<String>(lastAddedDate.value);
+    }
+    if (comment.present) {
+      map['comment'] = Variable<String>(comment.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemindersCompanion(')
+          ..write('uid: $uid, ')
+          ..write('created: $created, ')
+          ..write('modified: $modified, ')
+          ..write('isRemoved: $isRemoved, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('type: $type, ')
+          ..write('accountUid: $accountUid, ')
+          ..write('categoryUid: $categoryUid, ')
+          ..write('amount: $amount, ')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('period: $period, ')
+          ..write('startDate: $startDate, ')
+          ..write('time: $time, ')
+          ..write('endDate: $endDate, ')
+          ..write('addAutomatically: $addAutomatically, ')
+          ..write('enabled: $enabled, ')
+          ..write('lastAddedDate: $lastAddedDate, ')
+          ..write('comment: $comment, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3647,6 +4723,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TransfersTable transfers = $TransfersTable(this);
   late final $RatesTable rates = $RatesTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $RemindersTable reminders = $RemindersTable(this);
   late final Index txnsDate = Index(
     'txns_date',
     'CREATE INDEX txns_date ON txns (date)',
@@ -3670,6 +4747,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     transfers,
     rates,
     settings,
+    reminders,
     txnsDate,
     txnsAccount,
     transfersDate,
@@ -5431,6 +6509,483 @@ typedef $$SettingsTableProcessedTableManager =
       Setting,
       PrefetchHooks Function()
     >;
+typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
+  required String uid,
+  required String created,
+  required String modified,
+  Value<bool> isRemoved,
+  required String kind,
+  required String title,
+  required String type,
+  Value<String?> accountUid,
+  Value<String?> categoryUid,
+  Value<int?> amount,
+  Value<String?> currencyCode,
+  required String period,
+  required String startDate,
+  required String time,
+  Value<String?> endDate,
+  required bool addAutomatically,
+  Value<bool> enabled,
+  Value<String?> lastAddedDate,
+  Value<String> comment,
+  Value<int> rowid,
+});
+typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
+  Value<String> uid,
+  Value<String> created,
+  Value<String> modified,
+  Value<bool> isRemoved,
+  Value<String> kind,
+  Value<String> title,
+  Value<String> type,
+  Value<String?> accountUid,
+  Value<String?> categoryUid,
+  Value<int?> amount,
+  Value<String?> currencyCode,
+  Value<String> period,
+  Value<String> startDate,
+  Value<String> time,
+  Value<String?> endDate,
+  Value<bool> addAutomatically,
+  Value<bool> enabled,
+  Value<String?> lastAddedDate,
+  Value<String> comment,
+  Value<int> rowid,
+});
+
+class $$RemindersTableFilterComposer
+    extends Composer<_$AppDatabase, $RemindersTable> {
+  $$RemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get created => $composableBuilder(
+    column: $table.created,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modified => $composableBuilder(
+    column: $table.modified,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isRemoved => $composableBuilder(
+    column: $table.isRemoved,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountUid => $composableBuilder(
+    column: $table.accountUid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryUid => $composableBuilder(
+    column: $table.categoryUid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get time => $composableBuilder(
+    column: $table.time,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get addAutomatically => $composableBuilder(
+    column: $table.addAutomatically,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastAddedDate => $composableBuilder(
+    column: $table.lastAddedDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get comment => $composableBuilder(
+    column: $table.comment,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RemindersTableOrderingComposer
+    extends Composer<_$AppDatabase, $RemindersTable> {
+  $$RemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get created => $composableBuilder(
+    column: $table.created,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modified => $composableBuilder(
+    column: $table.modified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isRemoved => $composableBuilder(
+    column: $table.isRemoved,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountUid => $composableBuilder(
+    column: $table.accountUid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryUid => $composableBuilder(
+    column: $table.categoryUid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get time => $composableBuilder(
+    column: $table.time,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get addAutomatically => $composableBuilder(
+    column: $table.addAutomatically,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastAddedDate => $composableBuilder(
+    column: $table.lastAddedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get comment => $composableBuilder(
+    column: $table.comment,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RemindersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RemindersTable> {
+  $$RemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get created =>
+      $composableBuilder(column: $table.created, builder: (column) => column);
+
+  GeneratedColumn<String> get modified =>
+      $composableBuilder(column: $table.modified, builder: (column) => column);
+
+  GeneratedColumn<bool> get isRemoved =>
+      $composableBuilder(column: $table.isRemoved, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get accountUid => $composableBuilder(
+    column: $table.accountUid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryUid => $composableBuilder(
+    column: $table.categoryUid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get period =>
+      $composableBuilder(column: $table.period, builder: (column) => column);
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<String> get time =>
+      $composableBuilder(column: $table.time, builder: (column) => column);
+
+  GeneratedColumn<String> get endDate =>
+      $composableBuilder(column: $table.endDate, builder: (column) => column);
+
+  GeneratedColumn<bool> get addAutomatically => $composableBuilder(
+    column: $table.addAutomatically,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<String> get lastAddedDate => $composableBuilder(
+    column: $table.lastAddedDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get comment =>
+      $composableBuilder(column: $table.comment, builder: (column) => column);
+}
+
+class $$RemindersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RemindersTable,
+          Reminder,
+          $$RemindersTableFilterComposer,
+          $$RemindersTableOrderingComposer,
+          $$RemindersTableAnnotationComposer,
+          $$RemindersTableCreateCompanionBuilder,
+          $$RemindersTableUpdateCompanionBuilder,
+          (Reminder, BaseReferences<_$AppDatabase, $RemindersTable, Reminder>),
+          Reminder,
+          PrefetchHooks Function()
+        > {
+  $$RemindersTableTableManager(_$AppDatabase db, $RemindersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RemindersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RemindersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uid = const Value.absent(),
+                Value<String> created = const Value.absent(),
+                Value<String> modified = const Value.absent(),
+                Value<bool> isRemoved = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String?> accountUid = const Value.absent(),
+                Value<String?> categoryUid = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<String?> currencyCode = const Value.absent(),
+                Value<String> period = const Value.absent(),
+                Value<String> startDate = const Value.absent(),
+                Value<String> time = const Value.absent(),
+                Value<String?> endDate = const Value.absent(),
+                Value<bool> addAutomatically = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<String?> lastAddedDate = const Value.absent(),
+                Value<String> comment = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion(
+                uid: uid,
+                created: created,
+                modified: modified,
+                isRemoved: isRemoved,
+                kind: kind,
+                title: title,
+                type: type,
+                accountUid: accountUid,
+                categoryUid: categoryUid,
+                amount: amount,
+                currencyCode: currencyCode,
+                period: period,
+                startDate: startDate,
+                time: time,
+                endDate: endDate,
+                addAutomatically: addAutomatically,
+                enabled: enabled,
+                lastAddedDate: lastAddedDate,
+                comment: comment,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uid,
+                required String created,
+                required String modified,
+                Value<bool> isRemoved = const Value.absent(),
+                required String kind,
+                required String title,
+                required String type,
+                Value<String?> accountUid = const Value.absent(),
+                Value<String?> categoryUid = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<String?> currencyCode = const Value.absent(),
+                required String period,
+                required String startDate,
+                required String time,
+                Value<String?> endDate = const Value.absent(),
+                required bool addAutomatically,
+                Value<bool> enabled = const Value.absent(),
+                Value<String?> lastAddedDate = const Value.absent(),
+                Value<String> comment = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion.insert(
+                uid: uid,
+                created: created,
+                modified: modified,
+                isRemoved: isRemoved,
+                kind: kind,
+                title: title,
+                type: type,
+                accountUid: accountUid,
+                categoryUid: categoryUid,
+                amount: amount,
+                currencyCode: currencyCode,
+                period: period,
+                startDate: startDate,
+                time: time,
+                endDate: endDate,
+                addAutomatically: addAutomatically,
+                enabled: enabled,
+                lastAddedDate: lastAddedDate,
+                comment: comment,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RemindersTable, Reminder>(table),
+                  BaseReferences<_$AppDatabase, $RemindersTable, Reminder>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RemindersTable,
+      Reminder,
+      $$RemindersTableFilterComposer,
+      $$RemindersTableOrderingComposer,
+      $$RemindersTableAnnotationComposer,
+      $$RemindersTableCreateCompanionBuilder,
+      $$RemindersTableUpdateCompanionBuilder,
+      (Reminder, BaseReferences<_$AppDatabase, $RemindersTable, Reminder>),
+      Reminder,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5446,4 +7001,6 @@ class $AppDatabaseManager {
       $$RatesTableTableManager(_db, _db.rates);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$RemindersTableTableManager get reminders =>
+      $$RemindersTableTableManager(_db, _db.reminders);
 }
