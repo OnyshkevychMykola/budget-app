@@ -48,6 +48,7 @@ abstract final class AppIcons {
   static const currencyBtc = IconData(0xe618, fontFamily: _family);
   static const question = IconData(0xe3e8, fontFamily: _family);
   static const downloadSimple = IconData(0xe20c, fontFamily: _family);
+  static const chartBar = IconData(0xe150, fontFamily: _family);
 }
 
 const Map<String, IconData> _byKey = {
@@ -94,6 +95,7 @@ const Map<String, IconData> _byKey = {
   'currencyBtc': AppIcons.currencyBtc,
   'question': AppIcons.question,
   'downloadSimple': AppIcons.downloadSimple,
+  'chartBar': AppIcons.chartBar,
 };
 
 IconData iconFor(String key) => _byKey[key] ?? AppIcons.question;

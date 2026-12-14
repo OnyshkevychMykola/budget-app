@@ -42,6 +42,7 @@ class AppDrawer extends StatelessWidget {
               const Divider(color: Colors.white38, height: 1),
               item(AppIcons.house, 'Головна', () => go('/')),
               item(AppIcons.money, 'Рахунки', () => go('/accounts')),
+              item(AppIcons.chartBar, 'Діаграми', () => go('/charts')),
               item(AppIcons.downloadSimple, 'Імпорт з бекапу', () => go('/import', push: true)),
             ],
           ),

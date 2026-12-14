@@ -1,0 +1,74 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:obr_budget/data/db/app_database.dart';
+import 'package:obr_budget/providers.dart';
+
+import '../support/app.dart';
+import '../support/seed.dart';
+import '../support/settle.dart';
+
+void main() {
+  late AppDatabase db;
+  final today = todayProvider.overrideWithValue(() => DateTime(2026, 12, 7));
+
+  Future<void> open(WidgetTester t) async {
+    db = AppDatabase(NativeDatabase.memory());
+    await t.runAsync(() => seedHomeData(db));
+    usePhoneSize(t);
+    await pumpApp(t, db, location: '/charts', overrides: [today]);
+  }
+
+  Future<void> tapText(WidgetTester t, String text) async {
+    await t.tap(find.text(text));
+    await t.pump();
+    await settleDb(t);
+  }
+
+  testWidgets('ЗАГАЛЬНІ by months shows income, expense and profit', (t) async {
+    final sem = t.ensureSemantics();
+    await open(t);
+    expect(find.text('2026'), findsOneWidget);
+    expect(find.bySemanticsLabel('гру: дохід 25\u00A0000\u00A0₴, витрати 1\u00A0600\u00A0₴, прибуток 23\u00A0400\u00A0₴'),
+        findsOneWidget);
+    // a USD-account expense counts in base currency (44 500 minor UAH)
+    expect(find.bySemanticsLabel('лис: витрати 445\u00A0₴, втрати 445\u00A0₴'), findsOneWidget);
+    expect(find.text('дохід'), findsOneWidget); // legend
+    await t.tap(find.text('гру'));
+    await t.pump();
+    expect(find.byKey(const Key('chart-tooltip')), findsOneWidget);
+    sem.dispose();
+    await disposeApp(t, db);
+  });
+
+  testWidgets('ВИТРАТИ by date shows one stacked bar for the 7th', (t) async {
+    final sem = t.ensureSemantics();
+    await open(t);
+    await tapText(t, 'ВИТРАТИ');
+    await tapText(t, 'за датою');
+    expect(find.text('7 груд. - 13 груд.'), findsOneWidget);
+    expect(find.bySemanticsLabel('7: 220\u00A0₴'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^\d+: ')), findsOneWidget);
+    sem.dispose();
+    await disposeApp(t, db);
+  });
+
+  testWidgets('previous year has no data', (t) async {
+    await open(t);
+    await t.tap(find.byIcon(Icons.chevron_left));
+    await t.pump();
+    await settleDb(t);
+    expect(find.text('2025'), findsOneWidget);
+    expect(find.text('Немає даних за цей період'), findsOneWidget);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('drawer opens the screen', (t) async {
+    await open(t);
+    await t.tap(find.byIcon(Icons.menu));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.descendant(of: find.byType(Drawer), matching: find.text('Діаграми')), findsOneWidget);
+    await disposeApp(t, db);
+  });
+}
