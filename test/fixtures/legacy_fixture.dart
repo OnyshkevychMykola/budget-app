@@ -10,11 +10,19 @@ class LegacyFixtureOptions {
     this.metaVersion = 1,
     this.corruptZip = false,
     this.dropTransferTable = false,
+    this.omitMeta = false,
+    this.tweak,
   });
 
   final int metaVersion;
   final bool corruptZip;
   final bool dropTransferTable;
+
+  /// Zip without `backup_meta`.
+  final bool omitMeta;
+
+  /// Runs on the filled legacy database before it is zipped.
+  final void Function(Database db)? tweak;
 }
 
 /// Legacy DDL, column names verbatim from the old app's backup.
@@ -60,12 +68,12 @@ Uint8List buildLegacyBackup({LegacyFixtureOptions opts = const LegacyFixtureOpti
       db.execute(s);
     }
     _fill(db, withTransfers: !opts.dropTransferTable);
+    opts.tweak?.call(db);
     db.close();
 
     final meta = utf8.encode(jsonEncode({'version': opts.metaVersion, 'hash': 'x'}));
-    final archive = Archive()
-      ..addFile(ArchiveFile.bytes('MyFinance.db', dbFile.readAsBytesSync()))
-      ..addFile(ArchiveFile.bytes('backup_meta', meta));
+    final archive = Archive()..addFile(ArchiveFile.bytes('MyFinance.db', dbFile.readAsBytesSync()));
+    if (!opts.omitMeta) archive.addFile(ArchiveFile.bytes('backup_meta', meta));
     var zip = Uint8List.fromList(ZipEncoder().encode(archive));
     if (opts.corruptZip) zip = Uint8List.sublistView(zip, 0, zip.length ~/ 2);
     return Uint8List.fromList([...List.filled(8, 0x08), ...zip]);

@@ -87,34 +87,55 @@ class LegacyImporter {
   Future<ImportResult> apply(LegacyBackup b) async {
     final counts = await preview(b);
     final currencyOf = {for (final a in b.accounts) a.uid: a.currencyCode};
+    // Build (and validate) every row before writing anything.
+    final accounts = [for (final a in b.accounts) (a.uid, a.modified, _account(a))];
+    final categories = [for (final c in b.categories) (c.uid, c.modified, _category(c))];
+    final txns = [
+      for (final t in b.txns)
+        if (t.accountUid != null) (t.uid, t.modified, _txn(t, currencyOf[t.accountUid]))
+    ];
+    final transfers = [
+      for (final t in b.transfers)
+        if (t.toAccountUid != null) (t.uid, t.modified, _transfer(t, currencyOf))
+    ];
     await db.transaction(() async {
-      for (final a in b.accounts) {
-        await _upsert(db.accounts, a.uid, a.modified, _account(a));
-      }
-      for (final c in b.categories) {
-        await _upsert(db.categories, c.uid, c.modified, _category(c));
-      }
-      for (final t in b.txns) {
-        if (t.accountUid == null) continue;
-        await _upsert(db.txns, t.uid, t.modified, _txn(t, currencyOf[t.accountUid]));
-      }
-      for (final t in b.transfers) {
-        if (t.toAccountUid == null) continue;
-        await _upsert(db.transfers, t.uid, t.modified, _transfer(t, currencyOf));
-      }
-      for (final r in b.rates) {
-        await db.into(db.rates).insertOnConflictUpdate(RatesCompanion.insert(
-              fromCode: r.from,
-              toCode: r.to,
-              value: r.value,
-              modified: DateTime.now().toUtc().toIso8601String(),
-              source: 'import',
-            ));
-      }
-      await db.into(db.settings).insert(
-            SettingsCompanion.insert(key: 'defaultCurrency', value: b.defaultCurrency),
-            mode: InsertMode.insertOrIgnore,
-          );
+      final acc = await _modified(db.accounts.actualTableName);
+      final cat = await _modified(db.categories.actualTableName);
+      final txn = await _modified(db.txns.actualTableName);
+      final tr = await _modified(db.transfers.actualTableName);
+      // Rates the user or the rate service set stay as they are.
+      final protected = {
+        for (final r in await (db.select(db.rates)..where((r) => r.source.isNotValue('import'))).get())
+          (r.fromCode, r.toCode)
+      };
+      final now = DateTime.now().toUtc().toIso8601String();
+      await db.batch((batch) {
+        void upsert<T extends Table, D>(
+            TableInfo<T, D> table, Map<String, String> existing, List<(String, String, Insertable<D>)> rows) {
+          for (final (uid, modified, row) in rows) {
+            final old = existing[uid];
+            if (old == null) {
+              batch.insert(table, row);
+            } else if (modified.compareTo(old) > 0) {
+              batch.insert(table, row, mode: InsertMode.insertOrReplace);
+            }
+          }
+        }
+
+        upsert(db.accounts, acc, accounts);
+        upsert(db.categories, cat, categories);
+        upsert(db.txns, txn, txns);
+        upsert(db.transfers, tr, transfers);
+        for (final r in b.rates) {
+          if (protected.contains((r.from, r.to))) continue;
+          batch.insert(
+              db.rates,
+              RatesCompanion.insert(fromCode: r.from, toCode: r.to, value: r.value, modified: now, source: 'import'),
+              mode: InsertMode.insertOrReplace);
+        }
+        batch.insert(db.settings, SettingsCompanion.insert(key: 'defaultCurrency', value: b.defaultCurrency),
+            mode: InsertMode.insertOrIgnore);
+      });
     });
     return _summary(counts, b.legacyBalances);
   }
@@ -122,18 +143,11 @@ class LegacyImporter {
   Future<Set<String>> _uids(String table) async =>
       (await db.customSelect('select uid from $table').get()).map((r) => r.read<String>('uid')).toSet();
 
-  /// Inserts, or replaces when [modified] is newer than the stored row.
-  Future<void> _upsert<T extends Table, D>(
-      TableInfo<T, D> table, String uid, String modified, Insertable<D> row) async {
-    final existing = await db
-        .customSelect('select modified from ${table.actualTableName} where uid = ?', variables: [Variable(uid)])
-        .getSingleOrNull();
-    if (existing == null) {
-      await db.into(table).insert(row);
-    } else if (modified.compareTo(existing.read<String>('modified')) > 0) {
-      await db.into(table).insertOnConflictUpdate(row);
-    }
-  }
+  /// `uid → modified` of every row of [table].
+  Future<Map<String, String>> _modified(String table) async => {
+        for (final r in await db.customSelect('select uid, modified from $table').get())
+          r.read<String>('uid'): r.read<String>('modified')
+      };
 
   AccountsCompanion _account(LegacyAccount a) => AccountsCompanion.insert(
         uid: a.uid,
@@ -246,8 +260,10 @@ class LegacyImporter {
     );
   }
 
-  Future<ImportResult> _summary(ImportPreview counts, Map<String, int> legacy) async {
+  Future<ImportResult> _summary(ImportPreview counts, Map<String, int> cache) async {
     final s = await computeSummary(db);
+    // An all-zero cache means the old app never filled it: nothing to compare.
+    final legacy = cache.values.every((v) => v == 0) ? const <String, int>{} : cache;
     final mismatches = [
       for (final a in s.allAccounts)
         if (legacy.containsKey(a.uid) && legacy[a.uid] != s.allBalances[a.uid])

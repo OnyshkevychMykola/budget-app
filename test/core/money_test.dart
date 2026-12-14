@@ -20,6 +20,13 @@ void main() {
       expect(c.symbol, 'PLN');
       expect(c.isCrypto, isFalse);
     });
+    test('unknown ct:* currency is crypto with 8 decimals', () {
+      final c = CurrencyRegistry.of('ct:DOGE');
+      expect(c.decimals, 8);
+      expect(c.symbol, 'DOGE');
+      expect(c.isCrypto, isTrue);
+      expect(formatMoney(161, 'ct:DOGE'), '0,00000161${nb}DOGE');
+    });
   });
 
   group('formatMoney', () {

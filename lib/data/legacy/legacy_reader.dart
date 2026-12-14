@@ -34,7 +34,16 @@ Future<LegacyBackup> readLegacyBackup(Uint8List bytes, {required Directory tempD
     try {
       db = sqlite3.open(dbFile.path, mode: OpenMode.readOnly);
       _checkTables(db);
-      return _read(db);
+      try {
+        return _read(db);
+      } on LegacyBackupException {
+        rethrow;
+      } on SqliteException {
+        rethrow;
+      } catch (e) {
+        // A cast on an unexpected value in some row.
+        throw LegacyBackupException('Бекап пошкоджений: $e');
+      }
     } on SqliteException {
       throw const LegacyBackupException('Файл бази в бекапі пошкоджений.');
     }
@@ -82,6 +91,16 @@ bool _bool(Object? v) => v == 1 || v == true;
 int _int(Object? v, [int fallback = 0]) => v is int ? v : (v is num ? v.toInt() : fallback);
 int? _intOrNull(Object? v) => v is num ? v.toInt() : null;
 String _str(Object? v, [String fallback = '']) => v?.toString() ?? fallback;
+
+final _isoDay = RegExp(r'^\d{4}-\d{2}-\d{2}');
+
+/// `YYYY-MM-DD`, also from `YYYY-MM-DDTHH…` / `YYYY-MM-DD HH…` (the date part
+/// is kept as written); anything else is refused.
+String _date(Object? v, String where) {
+  final s = _str(v).trim();
+  if (_isoDay.hasMatch(s) && (s.length == 10 || s[10] == 'T' || s[10] == ' ')) return s.substring(0, 10);
+  throw LegacyBackupException('Бекап пошкоджений: незрозуміла дата «$s» ($where).');
+}
 
 /// entityUid -> otherUid for live links of one (entityType, otherType),
 /// latest `modified` winning when several are live.
@@ -139,7 +158,7 @@ LegacyBackup _read(Database db) {
       created: _str(r['created']),
       modified: _str(r['modified']),
       type: _str(r['type'], 'Expense'),
-      date: _str(r['date']),
+      date: _date(r['date'], 'операція $uid'),
       amountInDefaultCurrency: _intOrNull(r['amountInDefaultCurrency']),
       amountInRealCurrency: r['amountInRealCurrency'] as int?,
       realCurrencyCode: r['realCurrencyCode'] as String?,
@@ -162,7 +181,7 @@ LegacyBackup _read(Database db) {
       fromCurrencyCode: r['fromCurrencyCode'] as String?,
       toAmount: _intOrNull(r['toAmount']),
       toCurrencyCode: r['toCurrencyCode'] as String?,
-      date: _str(r['date']),
+      date: _date(r['date'], 'переказ $uid'),
       comment: _str(r['comment']),
       isRemoved: _bool(r['isRemoved']),
       fromAccountUid: trFrom[uid],

@@ -254,4 +254,73 @@ void main() {
       expect(mapLegacyIcon('definitely_unknown'), 'question');
     });
   });
+
+  test('imported rates never replace api or manual rates', () async {
+    Future<void> rate(String from, double v, String source) => db.into(db.rates).insert(RatesCompanion.insert(
+        fromCode: from, toCode: 'UAH', value: v, modified: '2026-12-14T00:00:00Z', source: source));
+    await rate('USD', 41.0, 'api');
+    await rate('ct:BTC', 3000000, 'manual');
+    await LegacyImporter(db).apply(backup);
+    final rates = {for (final r in await db.select(db.rates).get()) r.fromCode: r};
+    expect(rates['USD']!.value, 41.0);
+    expect(rates['USD']!.source, 'api');
+    expect(rates['ct:BTC']!.value, 3000000);
+    expect(rates['ct:BTC']!.source, 'manual');
+  });
+
+  test('an all-zero balance cache is not compared', () async {
+    final zero = LegacyBackup(
+      accounts: backup.accounts,
+      categories: backup.categories,
+      txns: backup.txns,
+      transfers: backup.transfers,
+      rates: backup.rates,
+      defaultCurrency: 'UAH',
+      legacyBalances: {for (final k in backup.legacyBalances.keys) k: 0},
+    );
+    final r = await LegacyImporter(db).apply(zero);
+    expect(r.mismatches, isEmpty);
+  });
+
+  test('a second import counts existing categories and transfers', () async {
+    final imp = LegacyImporter(db);
+    await imp.apply(backup);
+    final p = await imp.preview(backup);
+    expect(p.newCategories, 0);
+    expect(p.existingCategories, 3);
+    expect(p.newTransfers, 0);
+    expect(p.existingTransfers, 3);
+  });
+
+  test('3 000 transactions import in under 10 s and still reconcile', () async {
+    final tmp = Directory.systemTemp.createTempSync('importer_big');
+    final big = await readLegacyBackup(
+        buildLegacyBackup(
+            opts: LegacyFixtureOptions(tweak: (d) {
+          final ins = d.prepare('INSERT INTO `transaction` (uid, created, modified, type, amountInDefaultCurrency, '
+              'amountInAccountCurrency, accountCurrencyCode, date, comment, v, isRemoved) '
+              "VALUES (?, '2026-12-01T10:00:00.000000Z', '2026-12-01T10:00:00.000000Z', 'Income', 100, 100, 'UAH', "
+              "'2026-12-01', '', 2, 0)");
+          final link = d.prepare("INSERT INTO sync_link VALUES ('Transaction', ?, 'Account', 'card', "
+              "'2026-12-01T10:00:00.000000Z', 0)");
+          for (var i = 0; i < 3000; i++) {
+            ins.execute(['big$i']);
+            link.execute(['big$i']);
+          }
+          ins.close();
+          link.close();
+          d.execute("UPDATE account_balance SET value = value + 300000 WHERE uid = 'card'");
+        })),
+        tempDir: tmp);
+    tmp.deleteSync(recursive: true);
+
+    final sw = Stopwatch()..start();
+    final r = await LegacyImporter(db).apply(big);
+    sw.stop();
+    expect(await countAll(db, 'txns'), 3004);
+    expect(r.mismatches, isEmpty);
+    expect(sw.elapsed, lessThan(const Duration(seconds: 10)));
+    // ignore: avoid_print
+    print('3 000-txn import: ${sw.elapsedMilliseconds} ms');
+  });
 }

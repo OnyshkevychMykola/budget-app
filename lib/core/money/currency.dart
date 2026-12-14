@@ -23,5 +23,9 @@ class CurrencyRegistry {
     'ct:SOL': Currency('ct:SOL', 8, 'SOL', isCrypto: true),
   };
 
-  static Currency of(String code) => _known[code] ?? Currency(code, 2, code);
+  /// Unknown `ct:*` codes are crypto with 8 decimals; other unknown codes
+  /// are fiat with 2.
+  static Currency of(String code) =>
+      _known[code] ??
+      (code.startsWith('ct:') ? Currency(code, 8, code.substring(3), isCrypto: true) : Currency(code, 2, code));
 }
