@@ -12,9 +12,9 @@ void main() {
   late AppDatabase db;
   final today = todayProvider.overrideWithValue(() => DateTime(2026, 12, 7));
 
-  Future<void> open(WidgetTester t) async {
+  Future<void> open(WidgetTester t, {Future<void> Function(AppDatabase)? seed}) async {
     db = AppDatabase(NativeDatabase.memory());
-    await t.runAsync(() => seedHomeData(db));
+    await t.runAsync(() => (seed ?? seedHomeData)(db));
     usePhoneSize(t);
     await pumpApp(t, db, location: '/charts', overrides: [today]);
   }
@@ -69,6 +69,71 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.descendant(of: find.byType(Drawer), matching: find.text('Діаграми')), findsOneWidget);
+    await disposeApp(t, db);
+  });
+
+  Future<void> back(WidgetTester t, int times) async {
+    for (var i = 0; i < times; i++) {
+      await t.tap(find.byIcon(Icons.chevron_left));
+      await t.pump();
+      await settleDb(t);
+    }
+  }
+
+  Future<void> pickAccount(WidgetTester t, String title) async {
+    await t.tap(find.text('Загалом'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text(title));
+    await t.pump();
+    await t.tap(find.text('ВИБРАТИ'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await settleDb(t);
+  }
+
+  testWidgets('years grouping with a single transaction', (t) async {
+    final sem = t.ensureSemantics();
+    await open(t, seed: (d) async {
+      await seedAccount(d, 'card', 'UAH');
+      await seedTxn(d, 'x', 'Expense', 'card', null, '2026-12-06', 10000);
+    });
+    await tapText(t, 'за роками');
+    expect(find.text('Усі роки'), findsOneWidget);
+    expect(find.bySemanticsLabel('2026: витрати 100\u00A0₴, втрати 100\u00A0₴'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    sem.dispose();
+    await disposeApp(t, db);
+  });
+
+  testWidgets('weeks of an empty month and days of an empty week show no data', (t) async {
+    await open(t);
+    await tapText(t, 'по тижнях');
+    await back(t, 2); // October 2026
+    expect(find.text('Немає даних за цей період'), findsOneWidget);
+    await tapText(t, 'за датою');
+    await back(t, 2); // 23-29 November
+    expect(find.text('Немає даних за цей період'), findsOneWidget);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('an account without transactions shows no data', (t) async {
+    await open(t, seed: (d) async {
+      await seedHomeData(d);
+      await seedAccount(d, 'empty', 'UAH', title: 'Порожній');
+    });
+    await pickAccount(t, 'Порожній');
+    expect(find.text('Немає даних за цей період'), findsOneWidget);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('USD account chosen in the picker is charted in base currency', (t) async {
+    final sem = t.ensureSemantics();
+    await open(t);
+    await pickAccount(t, 'Долари');
+    expect(find.bySemanticsLabel('лис: витрати 445\u00A0₴, втрати 445\u00A0₴'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^гру: ')), findsNothing);
+    sem.dispose();
     await disposeApp(t, db);
   });
 }
