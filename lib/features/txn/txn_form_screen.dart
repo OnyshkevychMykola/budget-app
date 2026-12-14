@@ -12,6 +12,7 @@ import '../../core/period/period.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repo/txn_repo.dart';
 import '../../providers.dart';
+import '../home/filter_widgets.dart';
 
 /// Add / edit a transaction (UI-SPEC §3.3, §3A «Форма транзакції»).
 class TxnFormScreen extends ConsumerStatefulWidget {
@@ -140,29 +141,13 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
         title: Text(_isEdit ? 'Редагувати транзакцію' : 'Додати транзакції'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
-          child: Row(children: [
-            for (final (v, l) in const [('Expense', 'ВИТРАТИ'), ('Income', 'ДОХІД')])
-              Expanded(
-                child: InkWell(
-                  onTap: () => setState(() {
-                    if (_type != v) _categoryUid = null;
-                    _type = v;
-                  }),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                        border: Border(
-                            bottom: BorderSide(color: _type == v ? Colors.white : Colors.transparent, width: 3))),
-                    child: Text(l,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: _type == v ? Colors.white : const Color(0xFFCDDED4),
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                ),
-              ),
-          ]),
+          child: TypeTabs(
+            type: _type,
+            onChanged: (v) => setState(() {
+              if (_type != v) _categoryUid = null;
+              _type = v;
+            }),
+          ),
         ),
       ),
       body: ListView(

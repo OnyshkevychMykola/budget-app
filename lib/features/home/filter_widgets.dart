@@ -20,18 +20,28 @@ class TypeTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget tab(String value, String label) {
       final on = type == value;
+      // Underline only as wide as the label, so it never crosses the
+      // rounded corners of the app bar (UI-SPEC §1).
       return Expanded(
         child: InkWell(
           onTap: () => onChanged(value),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: on ? Colors.white : Colors.transparent, width: 3)),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 8),
+            child: Center(
+              child: Container(
+                key: on ? const Key('type-underline') : null,
+                padding: const EdgeInsets.only(bottom: 4),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: on ? Colors.white : Colors.transparent, width: 3)),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label,
+                      style: TextStyle(
+                          color: on ? Colors.white : const Color(0xFFCDDED4), fontSize: 22, fontWeight: FontWeight.w600)),
+                ),
+              ),
             ),
-            child: Text(label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: on ? Colors.white : const Color(0xFFCDDED4), fontSize: 22, fontWeight: FontWeight.w600)),
           ),
         ),
       );
