@@ -196,11 +196,15 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
+          // A new currency pair makes the old received amount meaningless:
+          // forget the manual value and derive it again.
           accountField('Переказ з рахунку', from, (uid) {
+            if (byUid[uid]?.currencyCode != from?.currencyCode) _toEdited = false;
             _fromUid = uid;
             _prefill(byUid[uid], to);
           }),
           accountField('Перевести на рахунок', to, (uid) {
+            if (byUid[uid]?.currencyCode != to?.currencyCode) _toEdited = false;
             _toUid = uid;
             _prefill(from, byUid[uid]);
           }),

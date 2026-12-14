@@ -156,4 +156,15 @@ void main() {
     expect(find.text('Видалити переказ?'), findsNothing);
     await disposeApp(t, db);
   });
+
+  testWidgets('changing to an account in another currency re-derives the received amount', (t) async {
+    await open(t, '/transfers/tr1/edit', extra: seedTr1);
+    await choose(t, 'Перевести на рахунок', 'Долари');
+    expect(find.descendant(of: find.byKey(const Key('toAmount')), matching: find.text('44,94')), findsOneWidget);
+    await tap(t, find.widgetWithText(FilledButton, 'Зберегти'));
+    final tr = await t.runAsync(() => (db.select(db.transfers)..where((x) => x.uid.equals('tr1'))).getSingle());
+    expect(tr!.toCurrencyCode, 'USD');
+    expect(tr.toAmount, 4494);
+    await disposeApp(t, db);
+  });
 }
