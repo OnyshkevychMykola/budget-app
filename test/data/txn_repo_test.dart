@@ -127,4 +127,43 @@ void main() {
     await txns.create(draft(account: 'old', date: '2026-12-07'));
     expect(await txns.lastUsedAccountUid(), 'card');
   });
+
+  group('update keeps stored amounts when the money did not change', () {
+    Future<String> usdAt41() async {
+      await LedgerRates(db).set('USD', 41);
+      return txns.create(draft(amount: 1000, currency: 'USD'));
+    }
+
+    test('comment-only edit after a rate change', () async {
+      final f = await usdAt41();
+      await LedgerRates(db).set('USD', 44);
+      await txns.update(f, draft(amount: 1000, currency: 'USD', comment: 'таксі'));
+      final t = (await txns.byUid(f))!;
+      expect(t.amountInAccountCurrency, 41000);
+      expect(t.amountInDefaultCurrency, 41000);
+      expect(t.comment, 'таксі');
+    });
+
+    test('comment-only edit works without any rate', () async {
+      final f = await usdAt41();
+      await db.delete(db.rates).go();
+      await txns.update(f, draft(amount: 1000, currency: 'USD', comment: 'x'));
+      expect((await txns.byUid(f))!.amountInAccountCurrency, 41000);
+    });
+
+    test('changing the amount re-resolves at the current rate', () async {
+      final f = await usdAt41();
+      await LedgerRates(db).set('USD', 44);
+      await txns.update(f, draft(amount: 2000, currency: 'USD'));
+      expect((await txns.byUid(f))!.amountInAccountCurrency, 88000);
+    });
+  });
+}
+
+/// Sets the USD→UAH style rate used by these tests.
+class LedgerRates {
+  LedgerRates(this.db);
+  final AppDatabase db;
+  Future<void> set(String code, double v) => db.into(db.rates).insertOnConflictUpdate(
+      RatesCompanion.insert(fromCode: code, toCode: 'UAH', value: v, modified: t0, source: 'manual'));
 }

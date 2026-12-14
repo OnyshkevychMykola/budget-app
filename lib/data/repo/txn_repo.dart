@@ -56,9 +56,25 @@ class TxnRepo {
     return uid;
   }
 
+  /// Updates a transaction. When amount, currency and account are unchanged
+  /// the stored amounts are kept as they are (spec §5.2: the account amount
+  /// is the source of truth and the base amount is fixed at the operation),
+  /// so editing a comment never re-prices an old foreign-currency expense.
   Future<void> update(String uid, TxnDraft d) => db.transaction(() async {
-        await (db.update(db.txns)..where((t) => t.uid.equals(uid)))
-            .write((await _resolve(d)).copyWith(modified: Value(stamp(clock))));
+        final old = await byUid(uid);
+        final sameMoney = old != null &&
+            old.accountUid == d.accountUid &&
+            (old.realCurrencyCode ?? old.accountCurrencyCode) == d.currencyCode &&
+            (old.amountInRealCurrency ?? old.amountInAccountCurrency) == d.amount;
+        final row = sameMoney
+            ? TxnsCompanion(
+                type: Value(d.type),
+                categoryUid: Value(d.categoryUid),
+                date: Value(d.date),
+                comment: Value(d.comment),
+              )
+            : await _resolve(d);
+        await (db.update(db.txns)..where((t) => t.uid.equals(uid))).write(row.copyWith(modified: Value(stamp(clock))));
         await _touchCategory(d.categoryUid, d.date, increment: false);
       });
 
