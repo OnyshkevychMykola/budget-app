@@ -14,6 +14,12 @@ const _monthsShort = [
 ];
 const _weekdays = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'];
 
+/// Short month name with a trailing dot (`груд.`), [month] is 1..12.
+String monthShortName(int month) => _monthsShort[month - 1];
+
+/// Two-letter weekday (`пн`), [weekday] is DateTime.monday..sunday.
+String weekdayShortName(int weekday) => _weekdays[weekday - 1];
+
 DateTime _parse(String iso) {
   final p = iso.split('-');
   return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
