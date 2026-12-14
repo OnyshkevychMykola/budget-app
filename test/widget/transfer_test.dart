@@ -110,4 +110,50 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('fromAmount')), matching: find.text('2000')), findsOneWidget);
     await disposeApp(t, db);
   });
+
+  Future<void> seedTr1() async {
+    await seedTransfer(db, 'tr1', 'main', 'card', 200000, 'UAH', 200000, 'UAH', '2026-12-07');
+    await seedTransfer(db, 'op1', null, 'card', 500000, 'UAH', 500000, 'UAH', '2026-12-07');
+  }
+
+  testWidgets('delete from the edit screen returns the money', (t) async {
+    await open(t, '/transfers/tr1/edit', extra: seedTr1);
+    await tap(t, find.text('ВИДАЛИТИ'));
+    expect(find.text('Видалити переказ?'), findsOneWidget);
+    await tap(t, find.text('ТАК'));
+    final s = await t.runAsync(() => computeSummary(db));
+    expect(s!.allBalances['main'], 0);
+    expect(s.allBalances['card'], 500000);
+    final tr = await t.runAsync(() => (db.select(db.transfers)..where((x) => x.uid.equals('tr1'))).getSingle());
+    expect(tr!.isRemoved, isTrue);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('long press in history deletes after confirmation', (t) async {
+    await open(t, '/transfers', extra: seedTr1);
+    await t.longPress(find.text('2${nb}000$nb₴'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Видалити переказ?'), findsOneWidget);
+    await tap(t, find.text('НІ'));
+    expect(find.text('2${nb}000$nb₴'), findsOneWidget);
+    await t.longPress(find.text('2${nb}000$nb₴'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await tap(t, find.text('ТАК'));
+    expect(find.text('2${nb}000$nb₴'), findsNothing);
+    expect(find.text('Початковий баланс'), findsOneWidget);
+    final s = await t.runAsync(() => computeSummary(db));
+    expect(s!.allBalances['main'], 0);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('opening balance rows cannot be deleted', (t) async {
+    await open(t, '/transfers', extra: seedTr1);
+    await t.longPress(find.text('Початковий баланс'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Видалити переказ?'), findsNothing);
+    await disposeApp(t, db);
+  });
 }

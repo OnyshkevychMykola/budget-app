@@ -10,6 +10,7 @@ import '../../core/period/period.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repo/transfer_repo.dart';
 import '../../providers.dart';
+import 'delete_transfer.dart';
 
 /// Create / edit a transfer (UI-SPEC §3A «Переказ»).
 class TransferFormScreen extends ConsumerStatefulWidget {
@@ -231,6 +232,19 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
             },
           ),
           TextField(controller: _comment, decoration: const InputDecoration(labelText: 'Коментувати')),
+          if (_isEdit) ...[
+            const SizedBox(height: 24),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                onPressed: () async {
+                  if (await confirmDeleteTransfer(context, ref, widget.editUid!) && mounted) _done();
+                },
+                child: const Text('ВИДАЛИТИ', style: TextStyle(fontSize: 18)),
+              ),
+            ),
+          ],
         ],
       ),
       bottomNavigationBar: SafeArea(

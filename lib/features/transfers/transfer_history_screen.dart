@@ -9,6 +9,7 @@ import '../../data/db/app_database.dart';
 import '../../providers.dart';
 import '../home/filter_widgets.dart';
 import '../home/home_state.dart';
+import 'delete_transfer.dart';
 
 final transfersFilterProvider = NotifierProvider<HomeFilterNotifier, HomeFilter>(HomeFilterNotifier.new);
 
@@ -61,7 +62,7 @@ class TransferHistoryScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(28, 12, 16, 4),
                   child: Text(dayHeader(d), style: const TextStyle(fontSize: 17, color: AppColors.textSecondary)),
                 ),
-                for (final t in days[d]!) _row(context, t, accounts),
+                for (final t in days[d]!) _row(context, ref, t, accounts),
               ],
             ],
           );
@@ -70,7 +71,7 @@ class TransferHistoryScreen extends ConsumerWidget {
     );
   }
 
-  Widget _row(BuildContext context, Transfer t, Map<String, Account> accounts) {
+  Widget _row(BuildContext context, WidgetRef ref, Transfer t, Map<String, Account> accounts) {
     const big = TextStyle(fontSize: 18, color: AppColors.text);
     if (t.fromAccountUid == null) {
       return ListTile(
@@ -93,6 +94,7 @@ class TransferHistoryScreen extends ConsumerWidget {
       subtitle: Text(accounts[t.toAccountUid]?.title ?? '', style: big),
       trailing: Text(amount, style: big),
       onTap: () => context.push('/transfers/${t.uid}/edit'),
+      onLongPress: () => confirmDeleteTransfer(context, ref, t.uid),
     );
   }
 }
