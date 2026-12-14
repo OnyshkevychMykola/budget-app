@@ -12,8 +12,8 @@ import 'package:obr_budget/data/repo/settings_repo.dart';
 const _nbu = '[{"cc":"USD","rate":41.5},{"cc":"EUR","rate":45.25}]';
 const _cg = '{"bitcoin":{"uah":3485608},"ethereum":{"uah":120000},"solana":{"uah":7000}}';
 
-MockClient _ok({int nbuStatus = 200, String nbu = _nbu}) => MockClient((r) async {
-      if (r.url.host == 'bank.gov.ua') return http.Response(nbu, nbuStatus);
+MockClient _ok() => MockClient((r) async {
+      if (r.url.host == 'bank.gov.ua') return http.Response(_nbu, 200);
       return http.Response(_cg, 200);
     });
 
@@ -55,8 +55,8 @@ void main() {
   });
 
   for (final c in <String, MockClient>{
-    'http 500': _ok(nbuStatus: 500),
-    'malformed': _ok(nbu: 'garbage'),
+    'http 500': MockClient((_) async => http.Response('', 500)),
+    'malformed': MockClient((_) async => http.Response('garbage', 200)),
     'socket': MockClient((_) async => throw const SocketException('down')),
   }.entries) {
     test('failure (${c.key}) changes nothing', () async {
@@ -87,5 +87,27 @@ void main() {
     expect(await source('USD'), 'api');
     await s.refresh(force: true);
     expect((await ledger.ratesTo('UAH'))['USD'], 41.5);
+  });
+
+  test('NBU ok + CoinGecko 429: fiat updated, crypto untouched', () async {
+    await ledger.upsertRate('ct:BTC', 'UAH', 1, 'api');
+    final c = MockClient((r) async =>
+        r.url.host == 'bank.gov.ua' ? http.Response(_nbu, 200) : http.Response('', 429));
+    expect(await svc(c).refresh(), RefreshResult.updated);
+    final r = await ledger.ratesTo('UAH');
+    expect(r['USD'], 41.5);
+    expect(r['ct:BTC'], 1.0);
+    expect(await settings.ratesUpdatedAt(), now);
+  });
+
+  test('NBU 500 + CoinGecko ok: crypto updated, fiat untouched', () async {
+    await ledger.upsertRate('USD', 'UAH', 40, 'api');
+    final c = MockClient((r) async =>
+        r.url.host == 'bank.gov.ua' ? http.Response('', 500) : http.Response(_cg, 200));
+    expect(await svc(c).refresh(), RefreshResult.updated);
+    final r = await ledger.ratesTo('UAH');
+    expect(r['USD'], 40.0);
+    expect(r['ct:BTC'], 3485608.0);
+    expect(await settings.ratesUpdatedAt(), now);
   });
 }

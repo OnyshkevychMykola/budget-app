@@ -27,9 +27,11 @@ class RatesService {
       if (!force && last != null && clock().toUtc().difference(last) < throttle) {
         return RefreshResult.skipped;
       }
-      final nbu = parseNbu(await _get(nbuUrl));
-      final crypto = parseCoinGecko(await _get(coinGeckoUrl));
-      final all = {...nbu, ...crypto}..remove('UAH');
+      // Each source stands alone: one failing must not block the other.
+      final nbu = await _fetch(nbuUrl, parseNbu);
+      final crypto = await _fetch(coinGeckoUrl, parseCoinGecko);
+      if (nbu == null && crypto == null) return RefreshResult.failed;
+      final all = {...?nbu, ...?crypto}..remove('UAH');
       final now = stamp(clock);
       await db.transaction(() async {
         final manual = (await (db.select(db.rates)
@@ -47,6 +49,14 @@ class RatesService {
       return RefreshResult.updated;
     } catch (_) {
       return RefreshResult.failed;
+    }
+  }
+
+  Future<Map<String, double>?> _fetch(String url, Map<String, double> Function(String) parse) async {
+    try {
+      return parse(await _get(url));
+    } catch (_) {
+      return null;
     }
   }
 
