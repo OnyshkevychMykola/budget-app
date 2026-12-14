@@ -109,8 +109,13 @@ class RemindersRepo {
   Stream<List<Reminder>> watchAll({String? today}) {
     final t = today ?? isoDate(clock().toLocal());
     return (db.select(db.reminders)..where((r) => r.isRemoved.not())).watch().map((rows) {
-      String? next(Reminder r) => nextOccurrence(r.startDate, Frequency.fromStored(r.period),
-          after: _dayBefore(t), endDate: r.endDate);
+      String? next(Reminder r) {
+        try {
+          return nextOccurrence(r.startDate, Frequency.fromStored(r.period), after: _dayBefore(t), endDate: r.endDate);
+        } catch (_) {
+          return null; // corrupt row: listed last instead of breaking the stream
+        }
+      }
       final keyed = [for (final r in rows) (r, next(r))]..sort((a, b) {
           if (a.$2 == null || b.$2 == null) {
             if (a.$2 == b.$2) return a.$1.title.compareTo(b.$1.title);
@@ -134,17 +139,20 @@ String _dayBefore(String iso) {
 /// to [today]. One DB transaction per reminder: a failure (e.g. a missing
 /// rate) rolls that reminder back and leaves it for the next run. Returns
 /// the number of transactions booked.
-Future<int> autoAddDue(AppDatabase db, TxnRepo txns, {required String today}) async {
+Future<int> autoAddDue(AppDatabase db, TxnRepo txns, {required String today, void Function(Object, StackTrace)? onError}) async {
   final due = await (db.select(db.reminders)
         ..where((r) =>
             r.kind.equals('regularPayment') & r.enabled & r.addAutomatically & r.isRemoved.not()))
       .get();
   var booked = 0;
-  for (final r in due) {
-    final accountUid = r.accountUid, amount = r.amount, currency = r.currencyCode;
-    if (accountUid == null || amount == null || currency == null) continue;
+  for (final due0 in due) {
     try {
       final n = await db.transaction(() async {
+        // Re-read inside the transaction: a concurrent run may have booked already.
+        final r = await (db.select(db.reminders)..where((x) => x.uid.equals(due0.uid))).getSingleOrNull();
+        if (r == null || r.isRemoved || !r.enabled || !r.addAutomatically) return 0;
+        final accountUid = r.accountUid, amount = r.amount, currency = r.currencyCode;
+        if (accountUid == null || amount == null || currency == null) return 0;
         final dates = occurrencesBetween(r.startDate, Frequency.fromStored(r.period),
             afterExclusive: r.lastAddedDate ?? _dayBefore(r.startDate), untilInclusive: today, endDate: r.endDate);
         for (final date in dates) {
@@ -163,8 +171,9 @@ Future<int> autoAddDue(AppDatabase db, TxnRepo txns, {required String today}) as
         return dates.length;
       });
       booked += n;
-    } on Exception {
+    } catch (e, st) {
       // Rolled back; retried on the next start/resume.
+      onError?.call(e, st);
     }
   }
   return booked;

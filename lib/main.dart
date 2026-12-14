@@ -42,13 +42,21 @@ class _ObrBudgetAppState extends State<ObrBudgetApp> with WidgetsBindingObserver
   }
 
   /// Books due regular payments; failures never reach the UI.
+  bool _autoAdding = false;
+
   Future<void> _autoAdd() async {
-    if (!mounted) return;
+    if (!mounted || _autoAdding) return;
+    _autoAdding = true;
     final c = ProviderScope.containerOf(context);
     try {
       await autoAddDue(c.read(databaseProvider), c.read(txnRepoProvider),
-          today: isoDate(c.read(todayProvider)()));
-    } catch (_) {}
+          today: isoDate(c.read(todayProvider)()),
+          onError: (e, st) => debugPrint('auto-add failed: $e\n$st'));
+    } catch (e, st) {
+      debugPrint('auto-add failed: $e\n$st');
+    } finally {
+      _autoAdding = false;
+    }
   }
 
   @override

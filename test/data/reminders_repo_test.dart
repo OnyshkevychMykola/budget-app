@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show OrderingTerm;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obr_budget/core/schedule/schedule.dart';
@@ -104,5 +104,26 @@ void main() {
     final uid = await repo.create(payment());
     await repo.update(uid, payment(title: 'Інтернет'));
     expect((await repo.byUid(uid))!.title, 'Інтернет');
+  });
+
+  test('concurrent runs never double-book', () async {
+    await repo.create(payment());
+    final r = await Future.wait([
+      autoAddDue(db, txns, today: '2026-12-14'),
+      autoAddDue(db, txns, today: '2026-12-14'),
+    ]);
+    expect(r.reduce((a, b) => a + b), 2);
+    expect((await booked()).length, 2);
+  });
+
+  test('a corrupt period isolates to its reminder', () async {
+    final bad = await repo.create(payment(title: 'Зламано'));
+    await (db.update(db.reminders)..where((x) => x.uid.equals(bad)))
+        .write(const RemindersCompanion(period: Value('Bogus')));
+    final good = await repo.create(payment());
+    expect(await autoAddDue(db, txns, today: '2026-12-14'), 2);
+    expect((await repo.byUid(good))!.lastAddedDate, '2026-12-14');
+    final list = await repo.watchAll(today: '2026-12-01').first;
+    expect(list.map((r) => r.title), ['Оренда', 'Зламано']);
   });
 }
