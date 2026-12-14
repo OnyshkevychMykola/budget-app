@@ -77,6 +77,20 @@ void main() {
     await disposeApp(t, db);
   });
 
+  testWidgets('switching type clears the category filter', (t) async {
+    await open(t, '/transactions');
+    await tap(t, find.text('Місяць'));
+    await tap(t, find.byTooltip('Фільтр'));
+    await tap(t, find.text('Дім').last);
+    await tap(t, find.text('ЗАСТОСУВАТИ'));
+    expect(find.text('220$nb₴'), findsNothing);
+    await tap(t, find.text('ДОХІД'));
+    expect(find.text('Загалом: 25${nb}000$nb₴'), findsOneWidget);
+    await tap(t, find.text('ВИТРАТИ'));
+    expect(find.text('220$nb₴'), findsOneWidget);
+    await disposeApp(t, db);
+  });
+
   testWidgets('empty period message', (t) async {
     await open(t, '/transactions');
     await tap(t, find.text('ДОХІД'));

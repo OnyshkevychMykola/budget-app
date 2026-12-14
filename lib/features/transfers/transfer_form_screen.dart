@@ -32,6 +32,7 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
   bool _saving = false;
   bool _loaded = false;
   Map<String, double> _rates = const {};
+  String _base = 'UAH';
 
   bool get _isEdit => widget.editUid != null;
 
@@ -44,8 +45,14 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
   }
 
   Future<void> _loadRates() async {
-    final r = await ref.read(ledgerRepoProvider).ratesTo('UAH');
-    if (mounted) setState(() => _rates = r);
+    final base = (await ref.read(balancesProvider.future)).baseCurrency;
+    final r = await ref.read(ledgerRepoProvider).ratesTo(base);
+    if (mounted) {
+      setState(() {
+        _base = base;
+        _rates = r;
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -86,7 +93,7 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
     } on FormatException {
       sent = null;
     }
-    final rate = crossRate(from.currencyCode, to.currencyCode, _rates, 'UAH');
+    final rate = crossRate(from.currencyCode, to.currencyCode, _rates, _base);
     _to.text = sent == null || rate == null ? '' : formatPlain(convertMinor(sent, from.currencyCode, to.currencyCode, rate), to.currencyCode);
   }
 

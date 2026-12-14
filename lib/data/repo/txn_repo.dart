@@ -51,7 +51,7 @@ class TxnRepo {
             created: Value(now),
             modified: Value(now),
           ));
-      await _touchCategory(d.categoryUid, d.date, increment: true);
+      await _touchCategory(d.categoryUid, d.date, increment: 1);
     });
     return uid;
   }
@@ -75,7 +75,9 @@ class TxnRepo {
               )
             : await _resolve(d);
         await (db.update(db.txns)..where((t) => t.uid.equals(uid))).write(row.copyWith(modified: Value(stamp(clock))));
-        await _touchCategory(d.categoryUid, d.date, increment: false);
+        final moved = old != null && old.categoryUid != d.categoryUid;
+        if (moved) await _touchCategory(old.categoryUid, null, increment: -1);
+        await _touchCategory(d.categoryUid, d.date, increment: moved ? 1 : 0);
       });
 
   Future<void> remove(String uid) => (db.update(db.txns)..where((t) => t.uid.equals(uid)))
@@ -94,7 +96,7 @@ class TxnRepo {
             date: Value(date),
             isRemoved: const Value(false),
           ));
-      await _touchCategory(src.categoryUid, date, increment: true);
+      await _touchCategory(src.categoryUid, date, increment: 1);
     });
     return copy;
   }
@@ -165,14 +167,16 @@ class TxnRepo {
     );
   }
 
-  Future<void> _touchCategory(String? uid, String date, {required bool increment}) async {
+  /// Adds [increment] to the category's use count and moves `lastUse`
+  /// forward to [date] (null leaves it).
+  Future<void> _touchCategory(String? uid, String? date, {required int increment}) async {
     if (uid == null) return;
     final c = await (db.select(db.categories)..where((c) => c.uid.equals(uid))).getSingleOrNull();
     if (c == null) return;
-    final last = c.lastUse == null || date.compareTo(c.lastUse!) > 0 ? date : c.lastUse;
+    final last = date != null && (c.lastUse == null || date.compareTo(c.lastUse!) > 0) ? date : c.lastUse;
     await (db.update(db.categories)..where((x) => x.uid.equals(uid))).write(CategoriesCompanion(
       lastUse: Value(last),
-      useCount: Value(c.useCount + (increment ? 1 : 0)),
+      useCount: Value((c.useCount + increment).clamp(0, 1 << 31)),
       modified: Value(stamp(clock)),
     ));
   }

@@ -92,7 +92,7 @@ class TxnRows extends StatelessWidget {
         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
-        accounts[t.accountUid]?.title ?? '',
+        accounts[t.accountUid]?.title ?? 'Видалений рахунок',
         style: const TextStyle(fontSize: 16),
       ),
       trailing: Text(

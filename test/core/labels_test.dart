@@ -20,6 +20,9 @@ void main() {
     expect(dateChipLabel('2026-12-07', today), 'сьогодні');
     expect(dateChipLabel('2026-12-06', today), 'вчора');
     expect(dateChipLabel('2026-12-05', today), 'два дні тому');
+    // DST starts in Kyiv on 2027-03-28: that day has 23 hours.
+    expect(dateChipLabel('2027-03-28', DateTime(2027, 3, 29, 0, 30)), 'вчора');
+    expect(dateChipLabel('2027-03-27', DateTime(2027, 3, 29)), 'два дні тому');
     expect(dateChipLabel('2026-12-01', today), '');
   });
 }

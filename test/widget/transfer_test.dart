@@ -75,6 +75,21 @@ void main() {
     await disposeApp(t, db);
   });
 
+  testWidgets('received amount uses rates of the base currency setting', (t) async {
+    await open(t, '/transfers/new', oneAccount: true, extra: () async {
+      await seedAccount(db, 'usd', 'USD', title: 'Долари');
+      await db.into(db.settings).insert(SettingsCompanion.insert(key: 'defaultCurrency', value: 'EUR'));
+      await seedRate(db, 'UAH', 'EUR', 0.02);
+      await seedRate(db, 'USD', 'EUR', 0.8);
+    });
+    await choose(t, 'Переказ з рахунку', 'Головний');
+    await choose(t, 'Перевести на рахунок', 'Долари');
+    await t.enterText(find.byKey(const Key('fromAmount')), '4000');
+    await t.pump();
+    expect(find.descendant(of: find.byKey(const Key('toAmount')), matching: find.text('100')), findsOneWidget);
+    await disposeApp(t, db);
+  });
+
   testWidgets('same account is rejected with a message', (t) async {
     await open(t, '/transfers/new');
     await choose(t, 'Переказ з рахунку', 'Головний');

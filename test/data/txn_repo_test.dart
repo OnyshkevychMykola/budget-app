@@ -101,6 +101,18 @@ void main() {
     expect((await cats.byUid('cafe'))!.lastUse, '2026-12-08');
   });
 
+  test('changing the category moves the usage count', () async {
+    await seedCategory(db, 'house', 'Expense');
+    final f = await txns.create(draft());
+    await txns.update(f, draft(category: 'house'));
+    expect((await cats.byUid('cafe'))!.useCount, 0);
+    expect((await cats.byUid('house'))!.useCount, 1);
+    await txns.update(f, draft(category: 'house', comment: 'x'));
+    expect((await cats.byUid('house'))!.useCount, 1, reason: 'same category: no change');
+    await txns.update(f, draft(category: null));
+    expect((await cats.byUid('house'))!.useCount, 0);
+  });
+
   test('watchBetween filters and orders newest first', () async {
     await txns.create(draft(date: '2026-12-02'));
     final late = await txns.create(draft(date: '2026-12-06'));

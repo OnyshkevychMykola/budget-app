@@ -76,7 +76,14 @@ class _TxnListScreenState extends ConsumerState<TxnListScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
-          child: TypeTabs(type: f.type, onChanged: ref.read(txnListFilterProvider.notifier).setType),
+          child: TypeTabs(
+            type: f.type,
+            onChanged: (v) {
+              // Categories belong to one type: a filter from the other one would hide everything.
+              if (v != f.type) setState(() => _onlyCategories = {});
+              ref.read(txnListFilterProvider.notifier).setType(v);
+            },
+          ),
         ),
       ),
       floatingActionButton: FloatingActionButton(

@@ -53,7 +53,7 @@ class TxnDetailsScreen extends ConsumerWidget {
     Widget iconRow(String icon, int color, String title) => Row(children: [
           CircleAvatar(radius: 20, backgroundColor: Color(color), child: Icon(iconFor(icon), color: Colors.white)),
           const SizedBox(width: 12),
-          Text(title, style: value),
+          Expanded(child: Text(title, style: value)),
         ]);
     final created = DateTime.tryParse(t.created)?.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
@@ -72,7 +72,7 @@ class TxnDetailsScreen extends ConsumerWidget {
           ],
         ]),
         label('Рахунок'),
-        iconRow(a?.icon ?? 'question', a?.color ?? 0xFF9BB38C, a?.title ?? ''),
+        iconRow(a?.icon ?? 'question', a?.color ?? 0xFF9BB38C, a?.title ?? 'Видалений рахунок'),
         label('Категорія'),
         iconRow(c?.icon ?? 'question', c?.color ?? 0xFF8A8A8A, c?.title ?? 'Без категорії'),
         label('Дата'),

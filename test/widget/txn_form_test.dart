@@ -72,6 +72,24 @@ void main() {
     await disposeApp(t, db);
   });
 
+  testWidgets('double tap on Зберегти in edit mode saves once and leaves once', (t) async {
+    await open(t, '/tx/b');
+    await settleDb(t);
+    await tapAndSettle(t, find.byTooltip('Редагувати'));
+    await t.pump(const Duration(seconds: 1));
+    await t.enterText(find.byKey(const Key('amount')), '500');
+    await t.tap(find.widgetWithText(FilledButton, 'Зберегти'));
+    await t.tap(find.widgetWithText(FilledButton, 'Зберегти'), warnIfMissed: false);
+    await settleDb(t);
+    await t.pump(const Duration(seconds: 1));
+    await settleDb(t);
+    expect(find.text('Деталі транзакції'), findsOneWidget, reason: 'popped once, back on the details');
+    final b = await t.runAsync(() => (db.select(db.txns)..where((x) => x.uid.equals('b'))).getSingle());
+    expect(b!.amountInAccountCurrency, 50000);
+    expect(await t.runAsync(() => db.select(db.txns).get()), hasLength(5));
+    await disposeApp(t, db);
+  });
+
   testWidgets('edit changes the stored amount and the balance', (t) async {
     await open(t, '/tx/b/edit');
     expect(find.text('Редагувати транзакцію'), findsOneWidget);

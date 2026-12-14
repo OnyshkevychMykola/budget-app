@@ -54,7 +54,8 @@ String dayHeader(String isoDate) {
 
 /// Relative name for the date chips; empty for anything older.
 String dateChipLabel(String isoDate, DateTime today) {
-  final t = DateTime(today.year, today.month, today.day);
-  final days = t.difference(_parse(isoDate)).inDays;
+  // Calendar days in UTC: a 23-hour DST day still counts as one day.
+  final d = _parse(isoDate);
+  final days = DateTime.utc(today.year, today.month, today.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
   return switch (days) { 0 => 'сьогодні', 1 => 'вчора', 2 => 'два дні тому', _ => '' };
 }
