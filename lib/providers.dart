@@ -5,6 +5,7 @@ import 'data/repo/accounts_repo.dart';
 import 'data/repo/categories_repo.dart';
 import 'data/repo/ledger_repo.dart';
 import 'data/repo/rates_service.dart';
+import 'data/repo/reminders_repo.dart';
 import 'data/repo/settings_repo.dart';
 import 'platform/http_client.dart';
 import 'data/repo/summary.dart';
@@ -27,6 +28,7 @@ final accountsRepoProvider = Provider((ref) => AccountsRepo(ref.watch(databasePr
 final ledgerRepoProvider = Provider((ref) => LedgerRepo(ref.watch(databaseProvider)));
 final categoriesRepoProvider = Provider((ref) => CategoriesRepo(ref.watch(databaseProvider)));
 final txnRepoProvider = Provider((ref) => TxnRepo(ref.watch(databaseProvider)));
+final remindersRepoProvider = Provider((ref) => RemindersRepo(ref.watch(databaseProvider)));
 final settingsRepoProvider = Provider((ref) => SettingsRepo(ref.watch(databaseProvider)));
 final ratesServiceProvider = Provider((ref) => RatesService(
     ref.watch(databaseProvider), ref.watch(httpClientProvider), ref.watch(settingsRepoProvider)));

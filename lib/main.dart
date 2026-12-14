@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/router.dart';
+import 'core/period/period.dart';
+import 'data/repo/reminders_repo.dart';
 import 'app/theme.dart';
 import 'providers.dart';
 
@@ -20,20 +22,38 @@ class ObrBudgetApp extends StatefulWidget {
   State<ObrBudgetApp> createState() => _ObrBudgetAppState();
 }
 
-class _ObrBudgetAppState extends State<ObrBudgetApp> {
+class _ObrBudgetAppState extends State<ObrBudgetApp> with WidgetsBindingObserver {
   late final GoRouter _router = buildRouter(initialLocation: widget.initialLocation);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Throttled to once per 6 h inside the service; failures are silent.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ProviderScope.containerOf(context).read(ratesServiceProvider).refresh();
+      _autoAdd();
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _autoAdd();
+  }
+
+  /// Books due regular payments; failures never reach the UI.
+  Future<void> _autoAdd() async {
+    if (!mounted) return;
+    final c = ProviderScope.containerOf(context);
+    try {
+      await autoAddDue(c.read(databaseProvider), c.read(txnRepoProvider),
+          today: isoDate(c.read(todayProvider)()));
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _router.dispose();
     super.dispose();
   }
