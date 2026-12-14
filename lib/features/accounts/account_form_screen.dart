@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons.dart';
+import '../../app/bottom_action_bar.dart';
 import '../../app/theme.dart';
 import '../../core/money/currency.dart';
 import '../../core/money/money_format.dart';
@@ -249,11 +250,8 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(48, 8, 48, 16),
-          child: FilledButton(onPressed: _saving ? null : _save, child: Text(_isEdit ? 'Зберегти' : 'Додати')),
-        ),
+      bottomNavigationBar: BottomActionBar(
+        child: FilledButton(onPressed: _saving ? null : _save, child: Text(_isEdit ? 'Зберегти' : 'Додати')),
       ),
     );
   }

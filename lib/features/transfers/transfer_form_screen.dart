@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/bottom_action_bar.dart';
 import '../../app/theme.dart';
 import '../../core/money/convert.dart';
 import '../../core/money/money_format.dart';
@@ -247,13 +248,10 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(48, 8, 48, 16),
-          child: FilledButton(
-            onPressed: _saving ? null : () => _save(from, to),
-            child: Text(_isEdit ? 'Зберегти' : 'Додати'),
-          ),
+      bottomNavigationBar: BottomActionBar(
+        child: FilledButton(
+          onPressed: _saving ? null : () => _save(from, to),
+          child: Text(_isEdit ? 'Зберегти' : 'Додати'),
         ),
       ),
     );

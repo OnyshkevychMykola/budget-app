@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons.dart';
+import '../../app/bottom_action_bar.dart';
 import '../../app/theme.dart';
 import '../../core/money/currency.dart';
 import '../../core/money/money_format.dart';
@@ -206,7 +207,13 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
           const SizedBox(height: 16),
           const Text('Категорії', style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
           const SizedBox(height: 8),
-          _CategoryGrid(type: _type, selected: _categoryUid, onSelected: (uid) => setState(() => _categoryUid = uid)),
+          _CategoryGrid(
+              type: _type,
+              selected: _categoryUid,
+              onSelected: (uid) {
+                FocusScope.of(context).unfocus();
+                setState(() => _categoryUid = uid);
+              }),
           const SizedBox(height: 16),
           Row(children: [
             for (final d in [0, 1, 2])
@@ -217,7 +224,10 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
                     date: isoDate(DateTime(today.year, today.month, today.day - d)),
                     today: today,
                     selected: _date == isoDate(DateTime(today.year, today.month, today.day - d)),
-                    onTap: (v) => setState(() => _date = v),
+                    onTap: (v) {
+                      FocusScope.of(context).unfocus();
+                      setState(() => _date = v);
+                    },
                   ),
                 ),
               ),
@@ -244,19 +254,17 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(48, 8, 48, 16),
-          child: FilledButton(
-            onPressed: canSave ? () => _save(currency) : null,
-            child: Text(_isEdit ? 'Зберегти' : 'Додати'),
-          ),
+      bottomNavigationBar: BottomActionBar(
+        child: FilledButton(
+          onPressed: canSave ? () => _save(currency) : null,
+          child: Text(_isEdit ? 'Зберегти' : 'Додати'),
         ),
       ),
     );
   }
 
   Future<void> _pickAccount(List<Account> accounts) async {
+    FocusScope.of(context).unfocus();
     final uid = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(

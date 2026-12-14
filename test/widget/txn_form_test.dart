@@ -121,4 +121,25 @@ void main() {
     expect(find.text('Долари'), findsNothing);
     await disposeApp(t, db);
   });
+
+  testWidgets('save button stays above the keyboard', (t) async {
+    await open(t, '/tx/new?type=Expense&account=card');
+    t.view.viewInsets = const FakeViewPadding(bottom: 400);
+    addTearDown(t.view.resetViewInsets);
+    await t.pump();
+    final button = t.getRect(find.widgetWithText(FilledButton, 'Додати'));
+    expect(button.bottom, lessThanOrEqualTo(1000 - 400));
+    await disposeApp(t, db);
+  });
+
+  testWidgets('choosing a category hides the keyboard', (t) async {
+    await open(t, '/tx/new?type=Expense&account=card');
+    await t.tap(find.byKey(const Key('amount')));
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+    await t.tap(find.text('Кафе'));
+    await t.pump();
+    expect(t.testTextInput.isVisible, isFalse);
+    await disposeApp(t, db);
+  });
 }

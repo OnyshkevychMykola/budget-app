@@ -118,4 +118,13 @@ void main() {
     expect(find.text('Додати рахунок'), findsWidgets);
     await disposeApp(t, db);
   });
+
+  testWidgets('save button stays above the keyboard', (t) async {
+    await open(t, '/accounts/new', seed: false);
+    t.view.viewInsets = const FakeViewPadding(bottom: 500);
+    addTearDown(t.view.resetViewInsets);
+    await t.pump();
+    expect(t.getRect(find.widgetWithText(FilledButton, 'Додати')).bottom, lessThanOrEqualTo(1200 - 500));
+    await disposeApp(t, db);
+  });
 }
