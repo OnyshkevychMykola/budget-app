@@ -101,6 +101,13 @@ class RemindersRepo {
   Future<void> setEnabled(String uid, bool enabled) => (db.update(db.reminders)..where((r) => r.uid.equals(uid)))
       .write(RemindersCompanion(enabled: Value(enabled), modified: Value(stamp(clock))));
 
+  /// Auto-add books from [today] on: a reminder that has never booked is
+  /// marked as booked up to yesterday, so a past start date does not
+  /// back-fill payments the user already entered by hand.
+  Future<void> startAutoFrom(String uid, String today) =>
+      (db.update(db.reminders)..where((r) => r.uid.equals(uid) & r.lastAddedDate.isNull()))
+          .write(RemindersCompanion(lastAddedDate: Value(_dayBefore(today))));
+
   Future<Reminder?> byUid(String uid) =>
       (db.select(db.reminders)..where((r) => r.uid.equals(uid))).getSingleOrNull();
 

@@ -116,11 +116,19 @@ class _ReminderFormScreenState extends ConsumerState<ReminderFormScreen> {
       currencyCode: account.currencyCode,
     );
     final repo = ref.read(remindersRepoProvider);
-    _isEdit ? await repo.update(widget.editUid!, draft) : await repo.create(draft);
+    final today = isoDate(ref.read(todayProvider)());
+    final String uid;
+    if (_isEdit) {
+      uid = widget.editUid!;
+      await repo.update(uid, draft);
+    } else {
+      uid = await repo.create(draft);
+    }
     if (_auto) {
+      await repo.startAutoFrom(uid, today);
       // Book what is already due; a failure (e.g. missing rate) is retried on the next start.
       await autoAddDue(ref.read(databaseProvider), ref.read(txnRepoProvider),
-          today: isoDate(ref.read(todayProvider)()), onError: (e, st) => debugPrint('auto-add failed: $e\n$st'));
+          today: today, onError: (e, st) => debugPrint('auto-add failed: $e\n$st'));
     }
     if (mounted) _done();
   }

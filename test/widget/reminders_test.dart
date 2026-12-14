@@ -99,6 +99,21 @@ void main() {
     await disposeApp(t, db);
   });
 
+  testWidgets('turning auto on for a past start does not book the past', (t) async {
+    late String uid;
+    await open(t, '/reminders', seed: () async => uid = await RemindersRepo(db).create(ReminderDraft(
+        kind: 'regularPayment', title: 'Оренда', type: 'Expense', frequency: Frequency.month,
+        startDate: '2026-10-07', time: '20:00', addAutomatically: false,
+        accountUid: 'card', categoryUid: 'cafe', amount: 30000, currencyCode: 'UAH')));
+    await tap(t, find.text('Оренда'));
+    await tap(t, find.byKey(const Key('auto')));
+    await tap(t, find.widgetWithText(FilledButton, 'Зберегти'));
+    final txns = (await t.runAsync(() => db.select(db.txns).get()))!;
+    expect(txns.map((x) => x.date), ['2026-12-07'], reason: 'only today, not Oct/Nov');
+    expect((await reminders(t)).single.uid, uid);
+    await disposeApp(t, db);
+  });
+
   testWidgets('switch off persists enabled=false', (t) async {
     await open(t, '/reminders', seed: () => RemindersRepo(db).create(rent()));
     expect(find.text('наступний: 15.12.2026'), findsOneWidget);

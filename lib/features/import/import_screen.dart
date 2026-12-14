@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -37,8 +36,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       // Do not leave a copy of the owner's backup in the app cache.
       await FilePicker.clearTemporaryFiles();
       // Unzip + SQLite reads off the UI thread.
-      final tmp = Directory.systemTemp;
-      final backup = await Isolate.run(() => readLegacyBackup(bytes, tempDir: tmp));
+      final backup = await readLegacyBackupOffThread(bytes, Directory.systemTemp.path);
       final preview = await LegacyImporter(ref.read(databaseProvider)).preview(backup);
       setState(() {
         _backup = backup;

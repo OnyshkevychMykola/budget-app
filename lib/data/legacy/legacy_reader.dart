@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -53,6 +54,11 @@ Future<LegacyBackup> readLegacyBackup(Uint8List bytes, {required Directory tempD
   }
 }
 
+/// [readLegacyBackup] on a background isolate. Top-level on purpose: the
+/// closure sent to the isolate captures only [bytes] and [tempDirPath].
+Future<LegacyBackup> readLegacyBackupOffThread(Uint8List bytes, String tempDirPath) =>
+    Isolate.run(() => readLegacyBackup(bytes, tempDir: Directory(tempDirPath)));
+
 Archive _unzip(Uint8List bytes) {
   final start = _indexOfZipSignature(bytes);
   if (start < 0) throw const LegacyBackupException(_notBackup);
@@ -96,9 +102,18 @@ final _isoDay = RegExp(r'^\d{4}-\d{2}-\d{2}');
 
 /// `YYYY-MM-DD`, also from `YYYY-MM-DDTHH…` / `YYYY-MM-DD HH…` (the date part
 /// is kept as written); anything else is refused.
-String _date(Object? v, String where) {
+String? _isoDate(Object? v) {
   final s = _str(v).trim();
-  if (_isoDay.hasMatch(s) && (s.length == 10 || s[10] == 'T' || s[10] == ' ')) return s.substring(0, 10);
+  return _isoDay.hasMatch(s) && (s.length == 10 || s[10] == 'T' || s[10] == ' ') ? s.substring(0, 10) : null;
+}
+
+/// A deleted row never shows anywhere, so a bad date there falls back to
+/// its `created` day instead of blocking the import.
+String _date(Object? v, String where, {required Map<String, Object?> row}) {
+  final d = _isoDate(v);
+  if (d != null) return d;
+  if (_bool(row['isRemoved'])) return _isoDate(row['created']) ?? '1970-01-01';
+  final s = _str(v).trim();
   throw LegacyBackupException('Бекап пошкоджений: незрозуміла дата «$s» ($where).');
 }
 
@@ -158,7 +173,7 @@ LegacyBackup _read(Database db) {
       created: _str(r['created']),
       modified: _str(r['modified']),
       type: _str(r['type'], 'Expense'),
-      date: _date(r['date'], 'операція $uid'),
+      date: _date(r['date'], 'операція $uid', row: r),
       amountInDefaultCurrency: _intOrNull(r['amountInDefaultCurrency']),
       amountInRealCurrency: r['amountInRealCurrency'] as int?,
       realCurrencyCode: r['realCurrencyCode'] as String?,
@@ -181,7 +196,7 @@ LegacyBackup _read(Database db) {
       fromCurrencyCode: r['fromCurrencyCode'] as String?,
       toAmount: _intOrNull(r['toAmount']),
       toCurrencyCode: r['toCurrencyCode'] as String?,
-      date: _date(r['date'], 'переказ $uid'),
+      date: _date(r['date'], 'переказ $uid', row: r),
       comment: _str(r['comment']),
       isRemoved: _bool(r['isRemoved']),
       fromAccountUid: trFrom[uid],

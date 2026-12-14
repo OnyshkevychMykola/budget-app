@@ -142,4 +142,16 @@ void main() {
     await expectLater(readLegacyBackup(Uint8List.fromList(ZipEncoder().encode(a)), tempDir: tmp),
         throwsA(isA<LegacyBackupException>().having((e) => e.message, 'message', contains('.mmbackup'))));
   });
+
+  test('reads off the UI thread through a sendable helper', () async {
+    final b = await readLegacyBackupOffThread(buildLegacyBackup(), tmp.path);
+    expect(b.accounts, hasLength(5));
+  });
+
+  test('a removed row with a bad date does not block the import', () async {
+    final bytes = buildLegacyBackup(
+        opts: LegacyFixtureOptions(tweak: (d) => d.execute("UPDATE `transaction` SET date = NULL WHERE uid = 'removedTx'")));
+    final b = await readLegacyBackup(bytes, tempDir: tmp);
+    expect(b.txns.firstWhere((t) => t.uid == 'removedTx').date, '2026-12-01');
+  });
 }

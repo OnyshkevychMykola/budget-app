@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,8 @@ import '../../app/version.dart';
 import '../../core/period/period.dart';
 import '../../data/backup/own_backup.dart';
 import '../../data/repo/settings_repo.dart';
+import '../../platform/backup_io.dart';
+import 'backup_screen.dart' show kBeforeRestoreName;
 import '../../providers.dart';
 
 const _weekdays = {DateTime.monday: 'Понеділок', DateTime.sunday: 'Неділя'};
@@ -73,6 +77,9 @@ class SettingsScreen extends ConsumerWidget {
           onTap: () async {
             if (await showDialog<bool>(context: context, builder: (_) => const _DeleteAllDialog()) != true) return;
             await deleteAllData(ref.read(databaseProvider));
+            // The undo snapshot is a full copy of the data: wipe it too.
+            final undo = File('${(await ref.read(backupIoProvider).docsDir()).path}/$kBeforeRestoreName');
+            if (undo.existsSync()) undo.deleteSync();
             if (context.mounted) context.go('/');
           },
         ),

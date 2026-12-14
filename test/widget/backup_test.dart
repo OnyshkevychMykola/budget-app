@@ -125,6 +125,7 @@ void main() {
   });
 
   testWidgets('delete all data needs the exact word, then shows the start card', (t) async {
+    final undo = File('${dir.path}/obr_budget.before-restore.sqlite')..writeAsStringSync('old data');
     await open(t, '/settings');
     await tap(t, find.text('Видалити всі дані'));
     await t.enterText(find.byKey(const Key('confirm-word')), 'видалити');
@@ -139,6 +140,7 @@ void main() {
       expect(await t.runAsync(() => db.select(table).get()), isEmpty, reason: table.actualTableName);
     }
     expect(find.text('Ще немає рахунків'), findsOneWidget);
+    expect(undo.existsSync(), isFalse, reason: 'nothing to bring the data back from');
     await disposeApp(t, db);
   });
 }
