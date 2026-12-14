@@ -88,13 +88,14 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
     }
   }
 
-  Future<void> _save(String currency) async {
+  /// Saves to [account] — always the account shown on screen.
+  Future<void> _save(Account account, String currency) async {
     final amount = _parsedAmount(currency);
-    if (_saving || amount == null || _categoryUid == null || _accountUid == null) return;
+    if (_saving || amount == null || _categoryUid == null) return;
     setState(() => _saving = true);
     final draft = TxnDraft(
       type: _type,
-      accountUid: _accountUid!,
+      accountUid: account.uid,
       categoryUid: _categoryUid,
       date: _date,
       amount: amount,
@@ -241,7 +242,7 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
       ),
       bottomNavigationBar: BottomActionBar(
         child: FilledButton(
-          onPressed: canSave ? () => _save(currency) : null,
+          onPressed: canSave ? () => _save(account, currency) : null,
           child: Text(_isEdit ? 'Зберегти' : 'Додати'),
         ),
       ),

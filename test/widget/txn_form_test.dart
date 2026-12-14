@@ -142,4 +142,30 @@ void main() {
     expect(t.testTextInput.isVisible, isFalse);
     await disposeApp(t, db);
   });
+
+  testWidgets('never saves to an account that is not shown', (t) async {
+    db = AppDatabase(NativeDatabase.memory());
+    await t.runAsync(() async {
+      await seedAccount(db, 'usd', 'USD', title: 'Долари');
+      await seedAccount(db, 'card', 'UAH', title: 'Картка');
+      await seedAccount(db, 'old', 'UAH', title: 'Закрита', archived: true);
+      await seedCategory(db, 'cafe', 'Expense', title: 'Кафе');
+      await seedTxn(db, 'z', 'Expense', 'old', 'cafe', '2026-12-07', 100);
+      await seedRate(db, 'USD', 'UAH', 44.5);
+    });
+    usePhoneSize(t);
+    await pumpApp(t, db, location: '/tx/new?type=Expense', overrides: [today]);
+    expect(find.text('Закрита'), findsNothing);
+    final shown = find.text('Долари').evaluate().isNotEmpty ? 'usd' : 'card';
+    await t.enterText(find.byKey(const Key('amount')), '5');
+    await t.tap(find.text('Кафе'));
+    await t.pump();
+    await settleDb(t);
+    await t.tap(find.widgetWithText(FilledButton, 'Додати'));
+    await t.pump();
+    await settleDb(t);
+    final added = (await t.runAsync(() => db.select(db.txns).get()))!.where((x) => x.uid != 'z').single;
+    expect(added.accountUid, shown);
+    await disposeApp(t, db);
+  });
 }

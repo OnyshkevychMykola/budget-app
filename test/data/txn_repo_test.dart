@@ -120,4 +120,11 @@ void main() {
     await txns.remove(late);
     expect(await txns.lastUsedAccountUid(), 'usd');
   });
+
+  test('lastUsedAccountUid skips archived and removed accounts', () async {
+    await seedAccount(db, 'old', 'UAH', archived: true);
+    await txns.create(draft(date: '2026-12-01'));
+    await txns.create(draft(account: 'old', date: '2026-12-07'));
+    expect(await txns.lastUsedAccountUid(), 'card');
+  });
 }

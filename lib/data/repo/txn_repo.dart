@@ -85,17 +85,16 @@ class TxnRepo {
 
   Future<Txn?> byUid(String uid) => (db.select(db.txns)..where((t) => t.uid.equals(uid))).getSingleOrNull();
 
-  /// Account of the newest non-removed transaction (by date, then created).
+  /// Account of the newest live transaction whose account is still active
+  /// (not removed, not archived); by date, then created.
   Future<String?> lastUsedAccountUid() async {
-    final t = await (db.select(db.txns)
-          ..where((t) => t.isRemoved.not())
-          ..orderBy([
-            (t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc),
-            (t) => OrderingTerm(expression: t.created, mode: OrderingMode.desc),
-          ])
-          ..limit(1))
-        .getSingleOrNull();
-    return t?.accountUid;
+    final row = await db.customSelect(
+      'SELECT t.account_uid AS uid FROM txns t JOIN accounts a ON a.uid = t.account_uid '
+      'WHERE t.is_removed = 0 AND a.is_removed = 0 AND a.is_archived = 0 '
+      'ORDER BY t.date DESC, t.created DESC LIMIT 1',
+      readsFrom: {db.txns, db.accounts},
+    ).getSingleOrNull();
+    return row?.read<String>('uid');
   }
 
   Stream<Txn?> watchByUid(String uid) =>
