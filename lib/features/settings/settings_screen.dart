@@ -6,6 +6,7 @@ import '../../app/app_drawer.dart';
 import '../../app/theme.dart';
 import '../../app/version.dart';
 import '../../core/period/period.dart';
+import '../../data/backup/own_backup.dart';
 import '../../data/repo/settings_repo.dart';
 import '../../providers.dart';
 
@@ -65,6 +66,16 @@ class SettingsScreen extends ConsumerWidget {
         const Divider(height: 1),
         ListTile(title: const Text('Курси валют'), onTap: () => context.push('/settings/rates')),
         ListTile(title: const Text('Імпорт з бекапу'), onTap: () => context.push('/import')),
+        ListTile(title: const Text('Резервна копія'), onTap: () => context.push('/settings/backup')),
+        const Divider(height: 1),
+        ListTile(
+          title: const Text('Видалити всі дані', style: TextStyle(color: AppColors.error)),
+          onTap: () async {
+            if (await showDialog<bool>(context: context, builder: (_) => const _DeleteAllDialog()) != true) return;
+            await deleteAllData(ref.read(databaseProvider));
+            if (context.mounted) context.go('/');
+          },
+        ),
         const Divider(height: 1),
         const Padding(
           padding: EdgeInsets.all(16),
@@ -73,4 +84,38 @@ class SettingsScreen extends ConsumerWidget {
       ]),
     );
   }
+}
+
+/// Asks to type `ВИДАЛИТИ` before wiping everything.
+class _DeleteAllDialog extends StatefulWidget {
+  const _DeleteAllDialog();
+
+  @override
+  State<_DeleteAllDialog> createState() => _DeleteAllDialogState();
+}
+
+class _DeleteAllDialogState extends State<_DeleteAllDialog> {
+  final _word = TextEditingController();
+
+  @override
+  void dispose() {
+    _word.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Видалити всі дані?'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Усі рахунки, операції та налаштування буде видалено. Щоб підтвердити, введіть ВИДАЛИТИ.'),
+          TextField(key: const Key('confirm-word'), controller: _word, onChanged: (_) => setState(() {})),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('НІ')),
+          TextButton(
+            onPressed: _word.text.trim() == 'ВИДАЛИТИ' ? () => Navigator.pop(context, true) : null,
+            child: const Text('ТАК'),
+          ),
+        ],
+      );
 }
