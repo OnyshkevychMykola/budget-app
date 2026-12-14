@@ -68,4 +68,16 @@ void main() {
     expect(find.text('7 грудня 2026 р. (пн)'), findsOneWidget);
     await disposeApp(t, db);
   });
+
+  testWidgets('double tap on КОПІЮВАТИ makes one copy', (t) async {
+    await open(t, '/tx/a');
+    await t.tap(find.text('КОПІЮВАТИ'));
+    await t.tap(find.text('КОПІЮВАТИ'), warnIfMissed: false);
+    await t.pump();
+    await settleDb(t);
+    await t.pump(const Duration(seconds: 1));
+    final rows = await t.runAsync(() => db.select(db.txns).get());
+    expect(rows!.where((x) => x.uid.length > 1), hasLength(1));
+    await disposeApp(t, db);
+  });
 }

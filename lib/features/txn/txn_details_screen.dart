@@ -80,17 +80,7 @@ class TxnDetailsScreen extends ConsumerWidget {
         if (t.comment.isNotEmpty) ...[label('Коментар'), Text(t.comment, style: value)],
         const SizedBox(height: 32),
         if (!t.isRemoved) ...[
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () async {
-                final copy =
-                    await ref.read(txnRepoProvider).duplicate(t.uid, date: isoDate(ref.read(todayProvider)()));
-                if (context.mounted) context.pushReplacement('/tx/$copy');
-              },
-              child: const Text('КОПІЮВАТИ', style: TextStyle(fontSize: 20)),
-            ),
-          ),
+          Align(alignment: Alignment.centerLeft, child: _CopyButton(uid: t.uid)),
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerLeft,
@@ -126,4 +116,31 @@ class TxnDetailsScreen extends ConsumerWidget {
     await ref.read(txnRepoProvider).remove(uid);
     if (context.mounted) context.canPop() ? context.pop() : context.go('/');
   }
+}
+
+/// «КОПІЮВАТИ» that ignores taps while a copy is being made, so a double tap
+/// never creates two copies.
+class _CopyButton extends ConsumerStatefulWidget {
+  const _CopyButton({required this.uid});
+  final String uid;
+
+  @override
+  ConsumerState<_CopyButton> createState() => _CopyButtonState();
+}
+
+class _CopyButtonState extends ConsumerState<_CopyButton> {
+  bool _busy = false;
+
+  Future<void> _copy() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final copy = await ref.read(txnRepoProvider).duplicate(widget.uid, date: isoDate(ref.read(todayProvider)()));
+    if (mounted) context.pushReplacement('/tx/$copy');
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: _busy ? null : _copy,
+        child: const Text('КОПІЮВАТИ', style: TextStyle(fontSize: 20)),
+      );
 }
