@@ -88,4 +88,18 @@ void main() {
     expect(find.text('Ще немає рахунків'), findsOneWidget);
     await disposeApp(t, db);
   });
+
+  testWidgets('a long category title stays on one line', (t) async {
+    db = AppDatabase(NativeDatabase.memory());
+    await t.runAsync(() async {
+      await seedAccount(db, 'card', 'UAH');
+      await seedCategory(db, 'long', 'Expense', title: 'Продукти харчування і побут');
+      await seedTxn(db, 'x', 'Expense', 'card', 'long', '2026-12-07', 1415118);
+    });
+    usePhoneSize(t);
+    await pumpApp(t, db, overrides: [today]);
+    final title = find.text('Продукти харчування і побут');
+    expect(t.getRect(title).height, lessThan(2 * 18)); // one line of the 18 sp title, not two
+    await disposeApp(t, db);
+  });
 }

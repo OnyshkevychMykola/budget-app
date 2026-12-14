@@ -103,15 +103,27 @@ class _Home extends ConsumerWidget {
                     backgroundColor: Color(r.category?.color ?? 0xFF8A8A8A),
                     child: Icon(iconFor(r.category?.icon ?? 'question'), color: Colors.white),
                   ),
-                  title: Text(r.category?.title ?? 'Без категорії', style: const TextStyle(fontSize: 18)),
-                  trailing: SizedBox(
-                    width: 170,
-                    child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                      Text('${r.share.percent}%', style: const TextStyle(fontSize: 16, color: AppColors.textSecondary)),
-                      const SizedBox(width: 16),
-                      Flexible(
-                        child: Text(formatMoney(r.share.amount, d.baseCurrency),
-                            style: const TextStyle(fontSize: 17), overflow: TextOverflow.ellipsis),
+                  // Title takes the free space and never wraps; % and amount
+                  // keep their natural width (UI-SPEC §3A row layout).
+                  title: LayoutBuilder(
+                    builder: (context, c) => Row(children: [
+                      Expanded(
+                        child: Text(r.category?.title ?? 'Без категорії',
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18)),
+                      ),
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: c.maxWidth * 0.6),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text('${r.share.percent}%',
+                                style: const TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+                            const SizedBox(width: 12),
+                            Text(formatMoney(r.share.amount, d.baseCurrency), style: const TextStyle(fontSize: 17)),
+                          ]),
+                        ),
                       ),
                     ]),
                   ),

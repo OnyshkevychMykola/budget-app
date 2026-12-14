@@ -25,9 +25,16 @@ class DonutChart extends StatelessWidget {
         child: CustomPaint(
           painter: _DonutPainter(segments),
           child: Center(
-            child: Text(
-              centerText,
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w500, color: AppColors.text),
+            // Shrinks long totals so they never cross the ring.
+            child: SizedBox(
+              width: size * (1 - 2 * 0.22) * 0.85,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  centerText,
+                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w500, color: AppColors.text),
+                ),
+              ),
             ),
           ),
         ),

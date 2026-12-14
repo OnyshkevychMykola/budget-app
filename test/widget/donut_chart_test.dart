@@ -20,4 +20,18 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.text('0\u00A0₴'), findsOneWidget);
   });
+
+  testWidgets('a long total stays inside the hole', (t) async {
+    await t.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: DonutChart(segments: [(1, Color(0xFF2F7AD1))], centerText: '1\u00A0074\u00A0115,18\u00A0₴', size: 220),
+        ),
+      ),
+    ));
+    final text = t.getRect(find.text('1\u00A0074\u00A0115,18\u00A0₴'));
+    final chart = t.getRect(find.byType(DonutChart));
+    final hole = chart.width * (1 - 2 * 0.22); // ring is 22% of the diameter on each side
+    expect(text.width, lessThanOrEqualTo(hole * 0.9));
+  });
 }
