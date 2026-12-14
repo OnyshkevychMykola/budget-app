@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/accounts/account_form_screen.dart';
 import '../features/accounts/accounts_screen.dart';
+import '../features/categories/categories_screen.dart';
+import '../features/categories/category_form_screen.dart';
 import '../features/charts/charts_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/import/import_screen.dart';
@@ -39,6 +41,13 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         GoRoute(path: '/charts', builder: (_, _) => const ChartsScreen()),
         GoRoute(path: '/accounts/new', builder: (_, _) => const AccountFormScreen()),
         GoRoute(path: '/accounts/:uid/edit', builder: (_, st) => AccountFormScreen(editUid: st.pathParameters['uid'])),
+        GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
+        GoRoute(
+            path: '/categories/new',
+            builder: (_, st) => CategoryFormScreen(initialType: st.uri.queryParameters['type'] ?? 'Expense')),
+        GoRoute(
+            path: '/categories/:uid/edit',
+            builder: (_, st) => CategoryFormScreen(editUid: st.pathParameters['uid'])),
         GoRoute(path: '/settings/rates', builder: (_, _) => const RatesScreen()),
         GoRoute(path: '/import', builder: (_, _) => const ImportScreen()),
         GoRoute(path: '/transactions', builder: (_, _) => const TxnListScreen()),

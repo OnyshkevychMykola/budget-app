@@ -58,6 +58,30 @@ class CategoriesRepo {
         ]))
       .watch();
 
+  /// Archived (not removed) categories of [type], by position and title.
+  Stream<List<Category>> watchArchived(String type) => (db.select(db.categories)
+        ..where((c) => c.type.equals(type) & c.isRemoved.not() & c.isArchived)
+        ..orderBy([(c) => OrderingTerm(expression: c.position), (c) => OrderingTerm(expression: c.title)]))
+      .watch();
+
+  /// Edits title, icon, colour and limit; the type never changes.
+  Future<void> update(String uid, CategoryDraft d) =>
+      (db.update(db.categories)..where((c) => c.uid.equals(uid))).write(CategoriesCompanion(
+        title: Value(d.title),
+        icon: Value(d.icon),
+        color: Value(d.color),
+        limitAmount: Value(d.limitAmount),
+        position: Value(d.position),
+        modified: Value(stamp(clock)),
+      ));
+
+  Future<void> setArchived(String uid, bool archived) =>
+      (db.update(db.categories)..where((c) => c.uid.equals(uid)))
+          .write(CategoriesCompanion(isArchived: Value(archived), modified: Value(stamp(clock))));
+
+  Future<void> remove(String uid) => (db.update(db.categories)..where((c) => c.uid.equals(uid)))
+      .write(CategoriesCompanion(isRemoved: const Value(true), modified: Value(stamp(clock))));
+
   Future<Category?> byUid(String uid) =>
       (db.select(db.categories)..where((c) => c.uid.equals(uid))).getSingleOrNull();
 }

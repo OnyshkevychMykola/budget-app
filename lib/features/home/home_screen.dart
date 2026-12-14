@@ -6,6 +6,7 @@ import '../../app/app_drawer.dart';
 import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/money/money_format.dart';
+import '../../core/period/period.dart';
 import '../../providers.dart';
 import '../start/start_card.dart';
 import 'donut_chart.dart';
@@ -37,6 +38,9 @@ class _Home extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final f = ref.watch(homeFilterProvider);
     final data = ref.watch(homeDataProvider);
+    // Monthly limit (in the base currency) is only meaningful in the month view.
+    int? limit(HomeRow r) => f.kind == PeriodKind.month ? r.category?.limitAmount : null;
+    bool over(HomeRow r) => limit(r) != null && r.share.amount > limit(r)!;
     final account = f.accountUid == null
         ? null
         : summary.allAccounts.where((a) => a.uid == f.accountUid).firstOrNull;
@@ -121,12 +125,20 @@ class _Home extends ConsumerWidget {
                             Text('${r.share.percent}%',
                                 style: const TextStyle(fontSize: 16, color: AppColors.textSecondary)),
                             const SizedBox(width: 12),
-                            Text(formatMoney(r.share.amount, d.baseCurrency), style: const TextStyle(fontSize: 17)),
+                            Text(formatMoney(r.share.amount, d.baseCurrency),
+                                style: TextStyle(fontSize: 17, color: over(r) ? AppColors.error : null)),
                           ]),
                         ),
                       ),
                     ]),
                   ),
+                  subtitle: limit(r) == null
+                      ? null
+                      : Align(
+                          alignment: Alignment.centerRight,
+                          child: Text('з ${formatMoney(limit(r)!, d.baseCurrency)}',
+                              style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                        ),
                   onTap: r.category == null
                       ? null
                       : () => context.push(

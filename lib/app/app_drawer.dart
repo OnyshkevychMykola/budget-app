@@ -43,6 +43,7 @@ class AppDrawer extends StatelessWidget {
               item(AppIcons.house, 'Головна', () => go('/')),
               item(AppIcons.money, 'Рахунки', () => go('/accounts')),
               item(AppIcons.chartBar, 'Діаграми', () => go('/charts')),
+              item(AppIcons.tag, 'Категорії', () => go('/categories')),
               item(AppIcons.downloadSimple, 'Імпорт з бекапу', () => go('/import', push: true)),
             ],
           ),

@@ -28,4 +28,31 @@ void main() {
     expect(c.title, 'Кафе');
     expect(c.created, '2026-12-07T00:00:00.000Z');
   });
+
+  test('update, archive and remove stamp modified', () async {
+    final repo = CategoriesRepo(db, clock: () => DateTime.utc(2026, 12, 9));
+    await seedCategory(db, 'c', 'Expense', title: 'Стара');
+    await repo.update('c', const CategoryDraft(type: 'Expense', title: 'Нова', icon: 'car', color: 5, limitAmount: 100000));
+    var c = (await repo.byUid('c'))!;
+    expect((c.title, c.icon, c.color, c.limitAmount), ('Нова', 'car', 5, 100000));
+    expect(c.modified, '2026-12-09T00:00:00.000Z');
+
+    await repo.update('c', const CategoryDraft(type: 'Expense', title: 'Нова', icon: 'car', color: 5));
+    expect((await repo.byUid('c'))!.limitAmount, isNull, reason: 'empty limit clears it');
+
+    await db.customStatement("update categories set modified = 'old'");
+    await repo.setArchived('c', true);
+    c = (await repo.byUid('c'))!;
+    expect(c.isArchived, isTrue);
+    expect(c.modified, '2026-12-09T00:00:00.000Z');
+    expect(await repo.watchByType('Expense').first, isEmpty);
+    expect((await repo.watchArchived('Expense').first).map((x) => x.uid), ['c']);
+
+    await db.customStatement("update categories set modified = 'old'");
+    await repo.remove('c');
+    c = (await repo.byUid('c'))!;
+    expect(c.isRemoved, isTrue);
+    expect(c.modified, '2026-12-09T00:00:00.000Z');
+    expect(await repo.watchArchived('Expense').first, isEmpty);
+  });
 }
