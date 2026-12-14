@@ -5,6 +5,7 @@ import '../features/accounts/account_form_screen.dart';
 import '../features/accounts/accounts_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/import/import_screen.dart';
+import '../features/settings/rates_screen.dart';
 import '../core/period/period.dart';
 import '../features/transfers/transfer_form_screen.dart';
 import '../features/transfers/transfer_history_screen.dart';
@@ -36,6 +37,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
         GoRoute(path: '/accounts/new', builder: (_, _) => const AccountFormScreen()),
         GoRoute(path: '/accounts/:uid/edit', builder: (_, st) => AccountFormScreen(editUid: st.pathParameters['uid'])),
+        GoRoute(path: '/settings/rates', builder: (_, _) => const RatesScreen()),
         GoRoute(path: '/import', builder: (_, _) => const ImportScreen()),
         GoRoute(path: '/transactions', builder: (_, _) => const TxnListScreen()),
         GoRoute(

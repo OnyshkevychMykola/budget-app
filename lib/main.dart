@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'providers.dart';
 
 void main() {
   runApp(const ProviderScope(child: ObrBudgetApp()));
@@ -21,6 +22,15 @@ class ObrBudgetApp extends StatefulWidget {
 
 class _ObrBudgetAppState extends State<ObrBudgetApp> {
   late final GoRouter _router = buildRouter(initialLocation: widget.initialLocation);
+
+  @override
+  void initState() {
+    super.initState();
+    // Throttled to once per 6 h inside the service; failures are silent.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ProviderScope.containerOf(context).read(ratesServiceProvider).refresh();
+    });
+  }
 
   @override
   void dispose() {

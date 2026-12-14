@@ -14,7 +14,8 @@ class SettingsRepo {
   static const _theme = 'theme';
   static const _pinHash = 'pinHash';
   static const _pinSalt = 'pinSalt';
-  static const _ratesUpdatedAt = 'ratesUpdatedAt';
+  static const ratesUpdatedAtKey = 'ratesUpdatedAt';
+  static const _ratesUpdatedAt = ratesUpdatedAtKey;
 
   Future<String?> _get(String key) async =>
       (await (_db.select(_db.settings)..where((s) => s.key.equals(key))).getSingleOrNull())?.value;

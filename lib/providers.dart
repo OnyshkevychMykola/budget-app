@@ -5,12 +5,15 @@ import 'data/db/app_database.dart';
 import 'data/repo/accounts_repo.dart';
 import 'data/repo/categories_repo.dart';
 import 'data/repo/ledger_repo.dart';
+import 'data/repo/rates_service.dart';
 import 'data/repo/settings_repo.dart';
+import 'platform/http_client.dart';
 import 'data/repo/summary.dart';
 import 'data/repo/transfer_repo.dart';
 import 'data/repo/txn_repo.dart';
 
 export 'data/repo/summary.dart' show AccountsSummary;
+export 'platform/http_client.dart' show httpClientProvider;
 
 /// Today's date; tests pin it.
 final todayProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -26,6 +29,8 @@ final ledgerRepoProvider = Provider((ref) => LedgerRepo(ref.watch(databaseProvid
 final categoriesRepoProvider = Provider((ref) => CategoriesRepo(ref.watch(databaseProvider)));
 final txnRepoProvider = Provider((ref) => TxnRepo(ref.watch(databaseProvider)));
 final settingsRepoProvider = Provider((ref) => SettingsRepo(ref.watch(databaseProvider)));
+final ratesServiceProvider = Provider((ref) => RatesService(
+    ref.watch(databaseProvider), ref.watch(httpClientProvider), ref.watch(settingsRepoProvider)));
 final transferRepoProvider = Provider((ref) => TransferRepo(ref.watch(databaseProvider)));
 
 /// Recomputes whenever accounts, transactions, transfers, rates or settings change.
