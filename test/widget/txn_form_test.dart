@@ -114,4 +114,11 @@ void main() {
     expect(find.widgetWithText(TextField, '200'), findsOneWidget);
     await disposeApp(t, db);
   });
+
+  testWidgets('default account is the one of the most recent transaction', (t) async {
+    await open(t, '/tx/new?type=Expense');
+    expect(find.text('Картка'), findsOneWidget); // 'Долари' sorts first but 'b' (07.12) is on 'Картка'
+    expect(find.text('Долари'), findsNothing);
+    await disposeApp(t, db);
+  });
 }

@@ -40,7 +40,17 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
     _date = isoDate(ref.read(todayProvider)());
     _accountUid = widget.accountUid;
     _amount.addListener(() => setState(() {}));
-    if (widget.editUid != null) _load(widget.editUid!);
+    if (widget.editUid != null) {
+      _load(widget.editUid!);
+    } else if (_accountUid == null) {
+      _defaultAccount();
+    }
+  }
+
+  /// Like the old app: preselect the account of the latest transaction.
+  Future<void> _defaultAccount() async {
+    final uid = await ref.read(txnRepoProvider).lastUsedAccountUid();
+    if (uid != null && mounted && _accountUid == null) setState(() => _accountUid = uid);
   }
 
   Future<void> _load(String uid) async {
@@ -116,7 +126,7 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
     }
     final accounts = summary.accounts.map((e) => e.$1).toList();
     final account = accounts.where((a) => a.uid == _accountUid).firstOrNull ??
-        summary.allAccounts.where((a) => a.uid == _accountUid).firstOrNull ??
+        (_isEdit ? summary.allAccounts.where((a) => a.uid == _accountUid).firstOrNull : null) ??
         accounts.firstOrNull;
     if (account == null) return const Scaffold(body: Center(child: Text('Ще немає рахунків')));
     final currency = _currency ?? account.currencyCode;

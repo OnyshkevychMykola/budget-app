@@ -111,4 +111,13 @@ void main() {
     expect(await txns.watchBetween(december, type: 'Income').first, isEmpty);
     expect(await txns.watchBetween(december, categoryUid: 'cafe').first, hasLength(3));
   });
+
+  test('lastUsedAccountUid follows the newest live transaction', () async {
+    expect(await txns.lastUsedAccountUid(), isNull);
+    await txns.create(draft(account: 'usd', amount: 100, currency: 'USD', date: '2026-12-01'));
+    final late = await txns.create(draft(date: '2026-12-05'));
+    expect(await txns.lastUsedAccountUid(), 'card');
+    await txns.remove(late);
+    expect(await txns.lastUsedAccountUid(), 'usd');
+  });
 }
