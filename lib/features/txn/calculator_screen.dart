@@ -61,7 +61,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         child: Padding(
           padding: const EdgeInsets.all(6),
           child: Material(
-            color: eq ? AppColors.secondary : Colors.white,
+            color: eq ? AppColors.secondary : AppPalette.of(context).card,
             borderRadius: BorderRadius.circular(20),
             child: InkWell(
               key: Key('calc-$k'),
@@ -72,7 +72,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 child: Center(
                   child: Text(k,
                       style: TextStyle(
-                          fontSize: 32, color: eq ? AppPalette.of(context).text : AppPalette.of(context).accentText, fontWeight: FontWeight.w500)),
+                          fontSize: 32, color: eq ? AppColors.onSecondary : AppPalette.of(context).accentText, fontWeight: FontWeight.w500)),
                 ),
               ),
             ),

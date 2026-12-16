@@ -178,6 +178,28 @@ void main() {
       await disposeApp(t, db);
     });
 
+    testWidgets('years start at the first opening balance, not the first transaction', (t) async {
+      await open(t, seed: (d) async {
+        await withRate(d);
+        await seedTransfer(d, 'open', null, 'card', 50000, 'UAH', 50000, 'UAH', '2024-03-01');
+      });
+      await tapText(t, 'БАЛАНС');
+      await tapText(t, 'за роками');
+      expect(find.bySemanticsLabel('2024: 31.12.2024: 500$nb₴'), findsOneWidget);
+      await disposeApp(t, db);
+    });
+
+    testWidgets('no half-loaded totals while transfers and rates load', (t) async {
+      await open(t, seed: withRate);
+      await t.tap(find.text('БАЛАНС'));
+      await t.pump();
+      expect(find.textContaining('без курсу'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp(r'^гру: ')), findsNothing);
+      await settleDb(t);
+      expect(find.bySemanticsLabel('гру: 07.12.2026: 22${nb}955$nb₴'), findsOneWidget);
+      await disposeApp(t, db);
+    });
+
     testWidgets('one account through the picker', (t) async {
       await open(t, seed: withRate);
       await tapText(t, 'БАЛАНС');

@@ -63,7 +63,7 @@ class TxnRows extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Material(
-        color: const Color(0xFFF3F5F3),
+        color: AppPalette.of(context).rowCard,
         borderRadius: BorderRadius.circular(30),
         clipBehavior: Clip.antiAlias,
         child: Column(

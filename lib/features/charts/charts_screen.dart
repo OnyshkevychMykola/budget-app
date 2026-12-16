@@ -90,11 +90,20 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
     final txns = all == null
         ? const <TxnRec>[]
         : [for (final t in all) if (_accountUid == null || t.accountUid == _accountUid) t];
-    final first = txns.isEmpty ? null : txns.map((t) => t.date).reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+    final transfers = _type == 'Balance' ? ref.watch(_chartTransfersProvider).value : const <TransferRec>[];
+    final rates = _type == 'Balance' ? ref.watch(_ratesToUahProvider).value : const <String, double>{};
+    // The balance starts with the first money in: opening balances and transfers count too.
+    final dates = [
+      for (final t in txns) t.date,
+      if (_type == 'Balance')
+        for (final t in transfers ?? const <TransferRec>[])
+          if (_accountUid == null || t.toAccountUid == _accountUid || t.fromAccountUid == _accountUid) t.date,
+    ];
+    final first = dates.isEmpty ? null : dates.reduce((a, b) => a.compareTo(b) < 0 ? a : b);
     final buckets = bucketsFor(_grouping, anchor, firstDataDate: first ?? _iso(today), firstWeekday: firstWeekday);
     final missing = <String>{};
     final groups = _type == 'Balance'
-        ? _balanceGroups(buckets, all ?? const [], summary, _iso(today), missing)
+        ? _balanceGroups(buckets, all ?? const [], transfers ?? const [], rates ?? const {}, summary, _iso(today), missing)
         : _groups(buckets, txns, cats);
     final hasData = groups.any((g) => g.semanticsLabel.isNotEmpty);
 
@@ -163,7 +172,7 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
                   ),
                 ]),
                 const SizedBox(height: 12),
-                if (all == null)
+                if (all == null || transfers == null || rates == null)
                   const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()))
                 else if (!hasData)
                   SizedBox(
@@ -259,9 +268,8 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
   /// Archived accounts count; a picked account counts even if it is
   /// excluded from the balance.
   List<BarGroup> _balanceGroups(
-      List<Bucket> buckets, List<TxnRec> txns, AccountsSummary? summary, String today, Set<String> missing) {
-    final rates = ref.watch(_ratesToUahProvider).value ?? const <String, double>{};
-    final transfers = ref.watch(_chartTransfersProvider).value ?? const <TransferRec>[];
+      List<Bucket> buckets, List<TxnRec> txns, List<TransferRec> transfers, Map<String, double> rates,
+      AccountsSummary? summary, String today, Set<String> missing) {
     final accounts = [
       for (final a in summary?.allAccounts ?? const <Account>[])
         if (_accountUid == null || a.uid == _accountUid)

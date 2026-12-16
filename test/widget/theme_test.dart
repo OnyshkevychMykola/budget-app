@@ -65,8 +65,19 @@ void main() {
     await disposeApp(t, db);
   });
 
+  testWidgets('calculator keys stay readable in the dark theme', (t) async {
+    await t.runAsync(() => db.into(db.settings).insert(SettingsCompanion.insert(key: 'theme', value: 'dark')));
+    await open(t, '/calculator?currency=UAH&value=');
+    final digit = t.widget<Material>(find.ancestor(of: find.byKey(const Key('calc-1')), matching: find.byType(Material)).first);
+    expect(digit.color, AppPalette.dark.card);
+    final eq = t.widget<Text>(find.descendant(of: find.byKey(const Key('calc-=')), matching: find.byType(Text)));
+    expect(eq.style!.color, AppColors.text, reason: 'dark text on the yellow key');
+    await disposeApp(t, db);
+  });
+
   test('screens take theme colours from AppPalette', () {
-    final banned = RegExp(r'AppColors\.(text|textSecondary|background|card|accentText)\b');
+    final banned = RegExp(
+        r'AppColors\.(text|textSecondary|background|card|accentText)\b|Color\(0xFFF3F5F3\)|Color\(0xFFFFEBE5\)');
     final offenders = [
       for (final f in Directory('lib/features').listSync(recursive: true).whereType<File>())
         if (f.path.endsWith('.dart') && banned.hasMatch(f.readAsStringSync())) f.path,

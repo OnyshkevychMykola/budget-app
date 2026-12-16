@@ -14,7 +14,7 @@ class MismatchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: const Color(0xFFFFEBE5),
+      color: AppPalette.of(context).warnCard,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

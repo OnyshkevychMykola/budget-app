@@ -77,7 +77,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           if (_busy) const LinearProgressIndicator(),
           if (_error != null)
             Card(
-              color: const Color(0xFFFFEBE5),
+              color: AppPalette.of(context).warnCard,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(_error!, style: const TextStyle(color: AppColors.error, fontSize: 16)),

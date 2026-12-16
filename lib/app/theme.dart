@@ -11,6 +11,9 @@ abstract final class AppColors {
   static const text = Color(0xFF40402E);
   static const textSecondary = Color(0xFF8F8C85);
   static const error = Color(0xFFF4511E);
+
+  /// Text on [secondary] (yellow) surfaces, the same in both themes.
+  static const onSecondary = Color(0xFF40402E);
 }
 
 /// Colours that differ between the light and the dark theme.
@@ -22,9 +25,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.background,
     required this.card,
     required this.accentText,
+    required this.rowCard,
+    required this.warnCard,
   });
 
   final Color text, textSecondary, background, card, accentText;
+
+  /// Grouped rows (transaction days) and warning cards.
+  final Color rowCard, warnCard;
 
   static const light = AppPalette(
     text: AppColors.text,
@@ -32,6 +40,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     background: AppColors.background,
     card: AppColors.card,
     accentText: AppColors.accentText,
+    rowCard: Color(0xFFF3F5F3),
+    warnCard: Color(0xFFFFEBE5),
   );
 
   static const dark = AppPalette(
@@ -40,18 +50,23 @@ class AppPalette extends ThemeExtension<AppPalette> {
     background: Color(0xFF1C1D1A),
     card: Color(0xFF292A25),
     accentText: Color(0xFF6CC79D),
+    rowCard: Color(0xFF30312B),
+    warnCard: Color(0xFF4A2A22),
   );
 
   static AppPalette of(BuildContext context) => Theme.of(context).extension<AppPalette>() ?? light;
 
   @override
-  AppPalette copyWith({Color? text, Color? textSecondary, Color? background, Color? card, Color? accentText}) =>
+  AppPalette copyWith(
+          {Color? text, Color? textSecondary, Color? background, Color? card, Color? accentText, Color? rowCard, Color? warnCard}) =>
       AppPalette(
         text: text ?? this.text,
         textSecondary: textSecondary ?? this.textSecondary,
         background: background ?? this.background,
         card: card ?? this.card,
         accentText: accentText ?? this.accentText,
+        rowCard: rowCard ?? this.rowCard,
+        warnCard: warnCard ?? this.warnCard,
       );
 
   @override
@@ -91,7 +106,7 @@ ThemeData buildTheme(Brightness brightness) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.secondary,
-        foregroundColor: AppColors.text,
+        foregroundColor: AppColors.onSecondary,
         minimumSize: const Size(220, 56),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(fontSize: 18),
