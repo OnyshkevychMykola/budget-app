@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore, Settings;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,10 +9,31 @@ import 'core/period/period.dart';
 import 'data/repo/reminders_repo.dart';
 import 'data/repo/settings_repo.dart';
 import 'app/theme.dart';
+import 'platform/firebase_auth_service.dart';
+import 'platform/firestore_cloud_store.dart';
 import 'providers.dart';
 
-void main() {
-  runApp(const ProviderScope(child: ObrBudgetApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  var firebase = false;
+  try {
+    // google-services.json configures the default app on Android.
+    await Firebase.initializeApp();
+    // The app's own database is the offline copy; Firestore keeps no cache.
+    FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: false);
+    firebase = true;
+  } catch (e, st) {
+    debugPrint('Firebase unavailable, sync disabled: $e\n$st');
+  }
+  runApp(ProviderScope(
+    overrides: [
+      if (firebase) ...[
+        authServiceProvider.overrideWithValue(FirebaseAuthService()),
+        cloudStoreProvider.overrideWith((ref, household) => FirestoreCloudStore(household)),
+      ],
+    ],
+    child: const ObrBudgetApp(),
+  ));
 }
 
 class ObrBudgetApp extends StatefulWidget {
