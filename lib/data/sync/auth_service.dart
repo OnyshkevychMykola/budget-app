@@ -21,6 +21,8 @@ class AuthException implements Exception {
         'weak-password' => 'Пароль має бути не коротший за 6 символів',
         'network' => "Немає з'єднання з інтернетом",
         'not-configured' => 'Синхронізацію ще не налаштовано',
+        'invalid-email' => 'Неправильний email',
+        'too-many-requests' => 'Забагато спроб, спробуйте пізніше',
         _ => 'Не вдалося увійти',
       };
 

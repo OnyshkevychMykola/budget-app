@@ -1,9 +1,17 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../data/sync/cloud_store.dart';
 import '../data/sync/doc_codec.dart';
+
+/// Ukrainian text for a Firestore error [code].
+String cloudErrorMessage(String code, String? message) => switch (code) {
+      'unavailable' || 'deadline-exceeded' => "немає з'єднання",
+      'permission-denied' || 'unauthenticated' => 'немає доступу — увійдіть знову',
+      _ => 'помилка сервера ($code)',
+    };
 
 /// [CloudStore] over `households/{household}/rows`. Reads go to the server
 /// (the app's own database is the offline copy); calls time out instead of
@@ -24,7 +32,7 @@ class FirestoreCloudStore implements CloudStore {
     } on TimeoutException {
       throw const CloudException("немає з'єднання");
     } on FirebaseException catch (e) {
-      throw CloudException(e.message ?? e.code);
+      throw CloudException(cloudErrorMessage(e.code, e.message));
     }
   }
 
@@ -84,8 +92,10 @@ class FirestoreCloudStore implements CloudStore {
       .limit(1)
       .snapshots()
       .where((s) => !s.metadata.hasPendingWrites && !s.metadata.isFromCache)
-      .skip(1) // the first snapshot is the current state, not a change
-      .map((_) {});
+      // The first server snapshot also triggers a sync: cheap, and it catches
+      // changes made while this phone started offline.
+      .map<void>((_) {})
+      .handleError((Object e) => debugPrint('cloud changes stream: $e'));
 
   @override
   Future<void> clear() => _call(() async {

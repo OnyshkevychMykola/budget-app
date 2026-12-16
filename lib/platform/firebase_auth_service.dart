@@ -2,6 +2,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../data/sync/auth_service.dart';
 
+/// Firebase Auth error code → [AuthException.code].
+String authCode(String c) => switch (c) {
+      'invalid-credential' || 'wrong-password' || 'user-not-found' => 'wrong-credentials',
+      'email-already-in-use' => 'email-in-use',
+      'network-request-failed' => 'network',
+      _ => c,
+    };
+
 /// [AuthService] over Firebase Auth (email + password).
 class FirebaseAuthService implements AuthService {
   FirebaseAuthService([FirebaseAuth? auth]) : _auth = auth ?? FirebaseAuth.instance;
@@ -17,17 +25,9 @@ class FirebaseAuthService implements AuthService {
     try {
       return _map((await f()).user)!;
     } on FirebaseAuthException catch (e) {
-      throw AuthException(_code(e.code));
+      throw AuthException(authCode(e.code));
     }
   }
-
-  static String _code(String c) => switch (c) {
-        'invalid-credential' || 'wrong-password' || 'user-not-found' || 'invalid-email' => 'wrong-credentials',
-        'email-already-in-use' => 'email-in-use',
-        'weak-password' => 'weak-password',
-        'network-request-failed' => 'network',
-        _ => c,
-      };
 
   @override
   Future<AuthUser> signIn(String email, String password) =>
@@ -42,7 +42,7 @@ class FirebaseAuthService implements AuthService {
     try {
       await _auth.sendPasswordResetEmail(email: email);
     } on FirebaseAuthException catch (e) {
-      throw AuthException(_code(e.code));
+      throw AuthException(authCode(e.code));
     }
   }
 
