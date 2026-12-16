@@ -33,6 +33,7 @@ Future<File> exportBackup(AppDatabase db, Directory tmp, {required DateTime now}
   // A consistent, compacted snapshot of the live database.
   await db.customStatement('VACUUM INTO ?', [copy.path]);
   try {
+    _stripSync(copy);
     final bytes = await copy.readAsBytes();
     final meta = utf8.encode(jsonEncode(
         {'app': 'ObrBudget', 'schema': kBackupSchema, 'created': now.toUtc().toIso8601String()}));
@@ -45,6 +46,19 @@ Future<File> exportBackup(AppDatabase db, Directory tmp, {required DateTime now}
     return out;
   } finally {
     if (copy.existsSync()) copy.deleteSync();
+  }
+}
+
+/// Sync bookkeeping belongs to one phone and one household: never in a backup.
+void _stripSync(File copy) {
+  final sdb = s3.sqlite3.open(copy.path);
+  try {
+    final tables = {for (final r in sdb.select("SELECT name FROM sqlite_master WHERE type = 'table'")) r['name']};
+    if (tables.contains('cloud_rows')) sdb.execute('DELETE FROM cloud_rows');
+    if (tables.contains('settings')) sdb.execute("DELETE FROM settings WHERE key LIKE 'sync.%'");
+    sdb.execute('VACUUM');
+  } finally {
+    sdb.close();
   }
 }
 
@@ -111,11 +125,14 @@ Future<void> _replaceAllFrom(AppDatabase db, File source) async {
     await db.transaction(() async {
       for (final t in db.allTables) {
         final name = t.actualTableName;
-        await db.customStatement('DELETE FROM main."$name"');
+        // This phone's sync bookkeeping stays as it is.
+        if (name == 'cloud_rows') continue;
+        final keep = name == 'settings' ? " WHERE key NOT LIKE 'sync.%'" : '';
+        await db.customStatement('DELETE FROM main."$name"$keep');
         if (!bkTables.contains(name)) continue;
         final bkCols = (await columns('bk', name)).toSet();
         final cols = [for (final c in await columns('main', name)) if (bkCols.contains(c)) '"$c"'].join(', ');
-        await db.customStatement('INSERT INTO main."$name" ($cols) SELECT $cols FROM bk."$name"');
+        await db.customStatement('INSERT INTO main."$name" ($cols) SELECT $cols FROM bk."$name"$keep');
       }
     });
   } finally {

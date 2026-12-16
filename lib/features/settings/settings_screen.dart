@@ -94,7 +94,7 @@ class SettingsScreen extends ConsumerWidget {
               return;
             }
             // Stop syncing first so the wipe is not pushed; the cloud copy stays.
-            if (signedIn) await ref.read(syncControllerProvider.notifier).signOut();
+            if (signedIn) await ref.read(syncControllerProvider.notifier).signOut(forgetKey: true);
             await deleteAllData(ref.read(databaseProvider));
             // The undo snapshot is a full copy of the data: wipe it too.
             final undo = File('${(await ref.read(backupIoProvider).docsDir()).path}/$kBeforeRestoreName');

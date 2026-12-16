@@ -90,7 +90,7 @@ class SyncEngine {
         }
       }
       await db.delete(db.cloudRows).go();
-      await _set(_pulledAtKey, '0');
+      await _set(_pulledAtKey, CloudCursor.start.encode());
       await _set(_householdKey, householdId);
     });
     db.markTablesUpdated(db.allTables);
@@ -98,6 +98,9 @@ class SyncEngine {
   }
 
   Future<SyncResult> sync() async {
+    if (await _setting(_householdKey) != householdId) {
+      throw StateError('sync before start() for household $householdId');
+    }
     // Step 2 starts by re-sending everything encrypted, once per phone.
     if (codec.enc > 0 && await _setting(_encKey) != '${codec.enc}') {
       await db.transaction(() async {
@@ -108,6 +111,7 @@ class SyncEngine {
     final int pulled;
     try {
       pulled = await _pull();
+      await _verifyKey();
     } on _NeedsPassword {
       return const SyncResult(pulled: 0, pushed: 0, needsPassword: true);
     }
@@ -118,14 +122,47 @@ class SyncEngine {
   /// After a password reset: the cloud is rewritten from this phone with the
   /// current key (the other phone then asks for the new password).
   Future<SyncResult> reupload() async {
-    await cloud.clear();
+    // Forget what the cloud held first: a crash after clear() then still re-sends everything.
     await db.transaction(() async {
       await db.delete(db.cloudRows).go();
-      await _set(_pulledAtKey, '0');
+      await _set(_pulledAtKey, CloudCursor.start.encode());
       await _set(_encKey, '${codec.enc}');
       await _set(_householdKey, householdId);
     });
+    await cloud.clear();
+    await _verifyKey();
     return SyncResult(pulled: 0, pushed: await _push());
+  }
+
+  /// After the password was typed again: pull everything and re-check every
+  /// row (LWW keeps a full merge safe), so nothing the cloud lost stays unsent.
+  Future<void> resetSyncState() => db.transaction(() async {
+        await db.delete(db.cloudRows).go();
+        await _set(_pulledAtKey, CloudCursor.start.encode());
+      });
+
+  static const _checkId = 'meta~key';
+
+  /// An encrypted marker doc proves this phone's key matches the cloud's
+  /// before anything is pushed with it; the first encrypting phone writes it.
+  Future<void> _verifyKey() async {
+    if (codec.enc == 0) return;
+    final doc = await cloud.get(_checkId);
+    if (doc == null) {
+      await cloud.put([
+        CloudDoc(table: 'meta', uid: 'key', modified: 'key', isRemoved: false, enc: codec.enc,
+            data: codec.encode(const {'check': 'obrbudget'}, table: 'meta', uid: 'key', modified: 'key'), device: device),
+      ]);
+      return;
+    }
+    if (doc.enc != codec.enc) throw const _NeedsPassword();
+    try {
+      if (codec.decode(doc)['check'] != 'obrbudget') throw const _NeedsPassword();
+    } on _NeedsPassword {
+      rethrow;
+    } on Exception {
+      throw const _NeedsPassword();
+    }
   }
 
   Map<String, Object?> _decode(CloudDoc d) {
@@ -140,7 +177,7 @@ class SyncEngine {
 
   Future<int> _pull() async {
     var applied = 0;
-    var at = int.tryParse(await _setting(_pulledAtKey) ?? '') ?? 0;
+    var at = CloudCursor.decode(await _setting(_pulledAtKey));
     while (true) {
       final page = await cloud.since(at);
       if (page.isEmpty) break;
@@ -162,8 +199,8 @@ class SyncEngine {
           // A plaintext doc seen by an encrypting phone stays pending: it goes back encrypted.
           if (d.enc == codec.enc) await markSynced(db, d.table, d.uid, d.modified);
         }
-        at = page.last.serverAt!;
-        await _set(_pulledAtKey, '$at');
+        at = CloudCursor(page.last.serverAt!, page.last.id);
+        await _set(_pulledAtKey, at.encode());
       });
       if (page.length < CloudStore.maxBatch) break;
     }
@@ -186,7 +223,7 @@ class SyncEngine {
             modified: row['modified']! as String,
             isRemoved: row['is_removed'] == 1,
             enc: codec.enc,
-            data: codec.encode(row, table: table, uid: row['uid']! as String),
+            data: codec.encode(row, table: table, uid: row['uid']! as String, modified: row['modified']! as String),
             device: device,
           ),
       ]);

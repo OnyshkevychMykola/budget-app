@@ -40,7 +40,7 @@ void main() {
       for (final row in await t.pending(a)) {
         final doc = CloudDoc(
             table: t.name, uid: row['uid']! as String, modified: row['modified']! as String,
-            isRemoved: row['is_removed'] == 1, enc: codec.enc, data: codec.encode(row, table: t.name, uid: row['uid']! as String), device: 'a');
+            isRemoved: row['is_removed'] == 1, enc: codec.enc, data: codec.encode(row, table: t.name, uid: row['uid']! as String, modified: row['modified']! as String), device: 'a');
         await t.apply(b, codec.decode(doc));
       }
     }

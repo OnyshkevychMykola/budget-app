@@ -53,7 +53,23 @@ class SyncController extends Notifier<SyncState> {
   StreamSubscription<void>? _cloudSub, _localSub;
   StreamSubscription<AuthUser?>? _authSub;
   Timer? _timer;
-  bool _running = false, _again = false;
+
+  /// Every engine call runs through this chain, one at a time.
+  Future<void> _tail = Future.value();
+
+  /// Bumped when the user or engine changes; queued jobs of an older
+  /// generation do nothing.
+  int _gen = 0;
+
+  /// True only once this household is started (no question pending).
+  bool _ready = false;
+  bool _syncQueued = false;
+
+  Future<void> _serial(Future<void> Function() job) {
+    final next = _tail.then((_) => job()).catchError((Object e, StackTrace st) => debugPrint('sync job: $e\n$st'));
+    _tail = next;
+    return next;
+  }
 
   @override
   SyncState build() {
@@ -64,6 +80,8 @@ class SyncController extends Notifier<SyncState> {
   }
 
   void _detach() {
+    _gen++;
+    _ready = false;
     _timer?.cancel();
     _cloudSub?.cancel();
     _localSub?.cancel();
@@ -96,34 +114,47 @@ class SyncController extends Notifier<SyncState> {
     await _open(u, key);
   }
 
-  Future<void> _open(AuthUser u, List<int> key) async {
+  /// [fullResync] after the password was typed again: re-check every row.
+  Future<void> _open(AuthUser u, List<int> key, {bool fullResync = false}) async {
     _detach();
+    final gen = _gen;
     state = state.copyWith(needsPassword: false);
-    _engine = SyncEngine(_db(), _cloudFor(u.uid), CryptoCodec(key), device: await _device(), householdId: u.uid);
-    await _guard(() async {
-      final first = await _engine!.inspect();
-      switch (first) {
-        case FirstSignIn.ready:
-          _attach();
-          await syncNow();
-        case FirstSignIn.upload || FirstSignIn.download:
-          await resolve(FirstSignInChoice.merge);
-        case FirstSignIn.choose || FirstSignIn.replaceOnly:
-          state = state.copyWith(ask: first);
-      }
-    });
+    final engine = SyncEngine(_db(), _cloudFor(u.uid), CryptoCodec(key), device: await _device(), householdId: u.uid);
+    _engine = engine;
+    FirstSignIn? first;
+    await _serial(() => _guard(() async {
+          if (gen != _gen) return;
+          first = await engine.inspect();
+          if (fullResync && first == FirstSignIn.ready) await engine.resetSyncState();
+        }));
+    if (gen != _gen) return;
+    switch (first) {
+      case FirstSignIn.ready:
+        _ready = true;
+        _attach();
+        await syncNow();
+      case FirstSignIn.upload || FirstSignIn.download:
+        await resolve(FirstSignInChoice.merge);
+      case FirstSignIn.choose || FirstSignIn.replaceOnly:
+        state = state.copyWith(ask: first);
+      case null:
+        break;
+    }
   }
 
   /// Answers the first sign-in question.
   Future<void> resolve(FirstSignInChoice choice) async {
     final e = _engine;
     if (e == null) return;
+    final gen = _gen;
     state = state.copyWith(clearAsk: true, busy: true);
-    await _guard(() async {
-      if (_locked(await e.start(choice))) return;
-      state = state.copyWith(lastSync: DateTime.now());
-      _attach();
-    });
+    await _serial(() => _guard(() async {
+          if (gen != _gen) return;
+          if (_locked(await e.start(choice))) return;
+          _ready = true;
+          state = state.copyWith(lastSync: DateTime.now());
+          _attach();
+        }));
     state = state.copyWith(busy: false);
   }
 
@@ -140,25 +171,23 @@ class SyncController extends Notifier<SyncState> {
     });
   }
 
+  /// Queues one sync (several requests while one waits collapse into it).
   Future<void> syncNow() async {
     final e = _engine;
-    if (e == null || state.ask != null) return;
-    if (_running) {
-      _again = true;
-      return;
-    }
-    _running = true;
-    state = state.copyWith(busy: true);
-    await _guard(() async {
-      if (_locked(await e.sync())) return;
-      state = state.copyWith(lastSync: DateTime.now(), clearError: true);
+    if (e == null || !_ready) return;
+    if (_syncQueued) return _tail;
+    _syncQueued = true;
+    final gen = _gen;
+    await _serial(() async {
+      _syncQueued = false;
+      if (gen != _gen) return;
+      state = state.copyWith(busy: true);
+      await _guard(() async {
+        if (_locked(await e.sync())) return;
+        state = state.copyWith(lastSync: DateTime.now(), clearError: true);
+      });
+      state = state.copyWith(busy: false);
     });
-    _running = false;
-    state = state.copyWith(busy: false);
-    if (_again) {
-      _again = false;
-      await syncNow();
-    }
   }
 
   /// A stale key: stop syncing and ask for the password.
@@ -180,7 +209,7 @@ class SyncController extends Notifier<SyncState> {
     final u = state.user;
     if (u == null) return;
     state = state.copyWith(busy: true, clearError: true);
-    await _open(u, await _keyFor(u, password));
+    await _open(u, await _keyFor(u, password), fullResync: true);
     state = state.copyWith(busy: false);
   }
 
@@ -191,12 +220,16 @@ class SyncController extends Notifier<SyncState> {
     state = state.copyWith(busy: true, clearError: true, needsPassword: false);
     final key = await _keyFor(u, password);
     _detach();
-    _engine = SyncEngine(_db(), _cloudFor(u.uid), CryptoCodec(key), device: await _device(), householdId: u.uid);
-    await _guard(() async {
-      await _engine!.reupload();
-      state = state.copyWith(lastSync: DateTime.now());
-      _attach();
-    });
+    final gen = _gen;
+    final engine = SyncEngine(_db(), _cloudFor(u.uid), CryptoCodec(key), device: await _device(), householdId: u.uid);
+    _engine = engine;
+    await _serial(() => _guard(() async {
+          if (gen != _gen) return;
+          await engine.reupload();
+          _ready = true;
+          state = state.copyWith(lastSync: DateTime.now());
+          _attach();
+        }));
     state = state.copyWith(busy: false);
   }
 
@@ -235,9 +268,13 @@ class SyncController extends Notifier<SyncState> {
     }
   }
 
-  /// Local data stays.
-  Future<void> signOut() async {
+  /// Waits for a running sync, then signs out. Local data stays; with
+  /// [forgetKey] the household key is removed from this phone too.
+  Future<void> signOut({bool forgetKey = false}) async {
+    final uid = state.user?.uid;
     _detach();
+    await _tail;
+    if (forgetKey && uid != null) await ref.read(keyStoreProvider).delete(uid);
     await _auth().signOut();
     state = state.copyWith(clearUser: true, clearAsk: true, busy: false);
   }

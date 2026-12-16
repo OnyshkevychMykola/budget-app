@@ -53,6 +53,21 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     choice == null ? await _c.signOut() : await _c.resolve(choice);
   }
 
+  Future<void> _confirmReupload() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Хмару буде перезаписано даними цього телефона. Записи, яких тут немає, зникнуть з хмари. '
+            'Робіть це лише після скидання пароля.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('НІ')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ТАК')),
+        ],
+      ),
+    );
+    if (ok == true) await _c.reupload(_password.text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(syncControllerProvider);
@@ -99,7 +114,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
           const SizedBox(height: 20),
           FilledButton(onPressed: s.busy ? null : () => _c.unlock(_password.text), child: const Text('Підтвердити')),
           TextButton(
-              onPressed: s.busy ? null : () => _c.reupload(_password.text),
+              onPressed: s.busy ? null : _confirmReupload,
               child: const Text('Завантажити дані з цього телефона в хмару заново')),
           TextButton(onPressed: _c.signOut, child: const Text('Вийти')),
         ] else ...[

@@ -13,17 +13,17 @@ void main() {
     await c.put([doc('a'), doc('b')]);
     await c.put([doc('c')]);
     expect(await c.isEmpty(), isFalse);
-    final all = await c.since(0);
+    final all = await c.since(CloudCursor.start);
     expect(all.map((d) => d.uid), ['a', 'b', 'c']);
-    expect(all.map((d) => d.serverAt), [1, 2, 3]);
-    expect((await c.since(1, limit: 1)).map((d) => d.uid), ['b']);
+    expect(all.map((d) => d.serverAt), [1, 1, 2], reason: 'one commit, one server time');
+    expect((await c.since(CloudCursor(1, 'accounts~a'), limit: 1)).map((d) => d.uid), ['b']);
   });
 
   test('re-putting a doc replaces it and moves it to the end', () async {
     final c = FakeCloudStore();
     await c.put([doc('a'), doc('b')]);
     await c.put([doc('a', modified: '2026-12-09')]);
-    final all = await c.since(0);
+    final all = await c.since(CloudCursor.start);
     expect(all.map((d) => d.uid), ['b', 'a']);
     expect(all.last.modified, '2026-12-09');
   });

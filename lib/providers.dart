@@ -81,6 +81,6 @@ final keyStoreProvider = Provider<KeyStore>((ref) => const SecureKeyStore());
 
 /// Password → key; tests use cheap parameters.
 final keyDerivationProvider =
-    Provider<Future<List<int>> Function(String password, String household)>((ref) => deriveKey);
+    Provider<Future<List<int>> Function(String password, String household)>((ref) => deriveKeyInBackground);
 
 final syncControllerProvider = NotifierProvider<SyncController, SyncState>(SyncController.new);

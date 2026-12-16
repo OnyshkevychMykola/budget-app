@@ -55,3 +55,7 @@ import-sample/
 
 # executor workspace
 .superpowers/
+
+# Firebase config (public repo)
+google-services.json
+android/app/google-services.json

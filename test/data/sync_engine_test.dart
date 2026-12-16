@@ -143,6 +143,47 @@ void main() {
     expect(cloud.putCalls, 4, reason: '500 ok, failed, then 500 + 201');
   });
 
+  test('rows committed together are all pulled even when a page ends mid-commit', () async {
+    await seedAccount(a, 'card', 'UAH');
+    for (var i = 0; i < 299; i++) {
+      await seedTxn(a, 'x$i', 'Expense', 'card', null, '2026-12-01', 100);
+    }
+    await ea.start(FirstSignInChoice.merge); // commit 1: 300 docs
+    for (var i = 0; i < 500; i++) {
+      await seedTxn(a, 'y$i', 'Expense', 'card', null, '2026-12-02', 100);
+    }
+    await ea.sync(); // commit 2: 500 docs sharing one server time
+    await eb.start(FirstSignInChoice.merge);
+    expect((await rows(b, 'txns')).length, 799);
+  });
+
+  test('sync refuses to run for a household this phone has not started', () async {
+    await seedHomeData(a);
+    await ea.start(FirstSignInChoice.merge);
+    expect(() => engine(a, 'a', household: 'h2').sync(), throwsStateError);
+  });
+
+  test('a stale key is noticed before pushing even with nothing to pull', () async {
+    final k1 = await deriveKey('пароль1', 'h1', memory: 64, iterations: 1);
+    final k2 = await deriveKey('пароль2', 'h1', memory: 64, iterations: 1);
+    await seedHomeData(a);
+    await SyncEngine(a, cloud, CryptoCodec(k1), device: 'a', householdId: 'h1').start(FirstSignInChoice.merge);
+    final stale = SyncEngine(b, cloud, CryptoCodec(k2), device: 'b', householdId: 'h1');
+    await SyncEngine(b, cloud, CryptoCodec(k1), device: 'b', householdId: 'h1').start(FirstSignInChoice.merge);
+    await b.customStatement("update accounts set title = 'з B', modified = '2026-12-09T00:00:00.000Z' where uid = 'card'");
+    final calls = cloud.putCalls;
+    expect((await stale.sync()).needsPassword, isTrue);
+    expect(cloud.putCalls, calls);
+  });
+
+  test('re-upload forgets what the cloud held before clearing it', () async {
+    await seedHomeData(a);
+    await ea.start(FirstSignInChoice.merge);
+    cloud.failNextClear = true;
+    await expectLater(ea.reupload(), throwsA(isA<CloudException>()));
+    expect(await a.select(a.cloudRows).get(), isEmpty, reason: 'a crash after clear must not leave rows marked synced');
+  });
+
   test('first sign-in choices', () async {
     await seedHomeData(a);
     await ea.start(FirstSignInChoice.merge);

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obr_budget/data/db/app_database.dart';
@@ -30,6 +32,7 @@ void main() {
   late AppDatabase db;
   late FakeAuthService auth;
   late Map<String, FakeCloudStore> clouds;
+  late MemoryKeyStore keys;
   final today = todayProvider.overrideWithValue(() => DateTime(2026, 12, 7));
 
   FakeCloudStore cloudOf(String household) => clouds.putIfAbsent(household, FakeCloudStore.new);
@@ -37,6 +40,7 @@ void main() {
   setUp(() {
     auth = FakeAuthService(accounts: {'fam@x.ua': ('secret1', 'h1'), 'other@x.ua': ('secret2', 'h2')});
     clouds = {};
+    keys = MemoryKeyStore();
   });
 
   Future<void> open(WidgetTester t, {Future<void> Function()? seed, String location = '/settings/sync'}) async {
@@ -48,7 +52,7 @@ void main() {
       authServiceProvider.overrideWithValue(auth),
       cloudStoreProvider.overrideWith((ref, h) => cloudOf(h)),
       backupIoProvider.overrideWithValue(_TmpIo(Directory.systemTemp.createTempSync('sync_test'))),
-      keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+      keyStoreProvider.overrideWithValue(keys),
       keyDerivationProvider.overrideWithValue((pw, h) => deriveKey(pw, h, memory: 64, iterations: 1)),
     ]);
     await t.pump(const Duration(seconds: 1));
@@ -159,6 +163,7 @@ void main() {
     await tap(t, find.text('ТАК'));
     expect(auth.current, isNull);
     expect(await accountTitles(t), isEmpty);
+    expect(keys.keys, isEmpty, reason: 'the household key is wiped too');
     await disposeApp(t, db);
   });
 
@@ -171,6 +176,46 @@ void main() {
     await tap(t, find.text('Підтвердити'));
     expect(await accountTitles(t), ['Готівка']);
     expect(find.textContaining('Остання синхронізація:'), findsOneWidget);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('no sync runs while the first sign-in is still being decided', (t) async {
+    await open(t, seed: () => seedAccount(db, 'card', 'UAH', title: 'Картка'));
+    await otherPhoneUploads(t, 'h1', password: 'secret1');
+    final cloud = cloudOf('h1')..gate = Completer<void>();
+    await signIn(t, 'fam@x.ua', 'secret1');
+    final c = ProviderScope.containerOf(t.element(find.byType(Scaffold).first));
+    unawaited(c.read(syncControllerProvider.notifier).syncNow()); // e.g. the app resumed
+    await t.pump();
+    cloud.gate!.complete();
+    cloud.gate = null;
+    await settleDb(t);
+    await t.pump(const Duration(seconds: 1));
+    await settleDb(t);
+    expect(find.text("У хмарі вже є дані цієї сім'ї."), findsOneWidget);
+    expect(cloud.docs.where((d) => d.uid == 'card'), isEmpty, reason: 'nothing pushed before the choice');
+    await tap(t, find.text('Замінити даними з хмари'));
+    expect(await accountTitles(t), ['Готівка']);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('sign-out waits for a running sync', (t) async {
+    await open(t, seed: () => seedAccount(db, 'card', 'UAH', title: 'Картка'));
+    await signIn(t, 'fam@x.ua', 'secret1');
+    await otherPhoneUploads(t, 'h1', password: 'secret1');
+    final cloud = cloudOf('h1')..gate = Completer<void>();
+    final c = ProviderScope.containerOf(t.element(find.byType(Scaffold).first));
+    final running = c.read(syncControllerProvider.notifier).syncNow();
+    await t.pump();
+    var signedOut = false;
+    final out = c.read(syncControllerProvider.notifier).signOut().then((_) => signedOut = true);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    expect(signedOut, isFalse, reason: 'still waiting for the sync');
+    cloud.gate!.complete();
+    cloud.gate = null;
+    await t.runAsync(() => Future.wait<void>([running, out]));
+    expect(signedOut, isTrue);
+    await settleDb(t);
     await disposeApp(t, db);
   });
 }

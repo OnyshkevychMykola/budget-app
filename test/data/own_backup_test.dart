@@ -109,4 +109,17 @@ void main() {
       expect(await src.select(t).get(), isEmpty, reason: t.actualTableName);
     }
   });
+
+  test('sync bookkeeping never travels in a backup', () async {
+    await src.into(src.settings).insert(SettingsCompanion.insert(key: 'sync.householdId', value: 'other'));
+    await src.into(src.cloudRows).insert(CloudRowsCompanion.insert(tableName_: 'accounts', uid: 'card', modified: 'm'));
+    await live.into(live.settings).insert(SettingsCompanion.insert(key: 'sync.device', value: 'mine'));
+    await live.into(live.cloudRows).insert(CloudRowsCompanion.insert(tableName_: 'accounts', uid: 'other', modified: 'x'));
+    final validated = await readOwnBackup(await exported(), tmp);
+    await restoreBackup(live, validated, beforeRestore: File('${tmp.path}/before.sqlite'));
+    final settings = {for (final r in await live.select(live.settings).get()) r.key: r.value};
+    expect(settings['sync.device'], 'mine');
+    expect(settings.containsKey('sync.householdId'), isFalse);
+    expect((await live.select(live.cloudRows).get()).map((r) => r.uid), ['other']);
+  });
 }
