@@ -11,6 +11,9 @@ class FakeCloudStore implements CloudStore {
   final _changes = StreamController<void>.broadcast();
   var _clock = 0;
   bool failNextPut = false;
+
+  /// Fails the put that comes after this many successful ones.
+  int? failNextPutAfter;
   int putCalls = 0;
 
   List<CloudDoc> get docs => _docs.values.toList()..sort((a, b) => a.serverAt!.compareTo(b.serverAt!));
@@ -22,6 +25,13 @@ class FakeCloudStore implements CloudStore {
   Future<void> put(List<CloudDoc> docs) async {
     if (docs.length > CloudStore.maxBatch) throw ArgumentError('max ${CloudStore.maxBatch} docs per put');
     putCalls++;
+    if (failNextPutAfter != null) {
+      if (failNextPutAfter == 0) {
+        failNextPutAfter = null;
+        throw const CloudException('fake failure');
+      }
+      failNextPutAfter = failNextPutAfter! - 1;
+    }
     if (failNextPut) {
       failNextPut = false;
       throw const CloudException('fake failure');
