@@ -136,6 +136,12 @@ class RemindersRepo {
   }
 }
 
+const _autoTxnNamespace = '6f9b0c1e-8d4a-4e2b-9a57-0b1d2c3e4f50';
+
+/// The uid of the transaction a reminder books on [date]: the same on every
+/// phone, so two phones auto-adding the same payment make one row.
+String autoTxnUid(String reminderUid, String date) => const Uuid().v5(_autoTxnNamespace, '$reminderUid|$date');
+
 String _dayBefore(String iso) {
   final p = iso.split('-');
   return isoDate(DateTime.utc(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]) - 1));
@@ -162,8 +168,12 @@ Future<int> autoAddDue(AppDatabase db, TxnRepo txns, {required String today, voi
         if (accountUid == null || amount == null || currency == null) return 0;
         final dates = occurrencesBetween(r.startDate, Frequency.fromStored(r.period),
             afterExclusive: r.lastAddedDate ?? _dayBefore(r.startDate), untilInclusive: today, endDate: r.endDate);
+        var added = 0;
         for (final date in dates) {
-          await txns.create(TxnDraft(
+          final uid = autoTxnUid(r.uid, date);
+          // Already booked here or synced from the other phone, maybe deleted: never again.
+          if (await (db.select(db.txns)..where((t) => t.uid.equals(uid))).getSingleOrNull() != null) continue;
+          await txns.create(uid: uid, at: '${date}T00:00:00.000Z', TxnDraft(
             type: r.type,
             accountUid: accountUid,
             categoryUid: r.categoryUid,
@@ -172,10 +182,11 @@ Future<int> autoAddDue(AppDatabase db, TxnRepo txns, {required String today, voi
             currencyCode: currency,
             comment: r.title,
           ));
+          added++;
         }
         await (db.update(db.reminders)..where((x) => x.uid.equals(r.uid)))
             .write(RemindersCompanion(lastAddedDate: Value(today)));
-        return dates.length;
+        return added;
       });
       booked += n;
     } catch (e, st) {

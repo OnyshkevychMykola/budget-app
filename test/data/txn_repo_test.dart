@@ -101,6 +101,17 @@ void main() {
     expect((await cats.byUid('cafe'))!.lastUse, '2026-12-08');
   });
 
+  test('usage counters do not touch the category\'s modified stamp', () async {
+    final before = (await cats.byUid('cafe'))!.modified;
+    final f = await txns.create(draft());
+    await txns.duplicate(f, date: '2026-12-08');
+    await txns.update(f, draft(comment: 'x'));
+    final c = (await cats.byUid('cafe'))!;
+    expect(c.useCount, 2);
+    expect(c.lastUse, '2026-12-08');
+    expect(c.modified, before, reason: 'counters are local-only and must not win a sync');
+  });
+
   test('changing the category moves the usage count', () async {
     await seedCategory(db, 'house', 'Expense');
     final f = await txns.create(draft());

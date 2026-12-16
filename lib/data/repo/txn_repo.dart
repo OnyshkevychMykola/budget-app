@@ -42,18 +42,20 @@ class TxnRepo {
   final AppDatabase db;
   final Clock clock;
 
-  Future<String> create(TxnDraft d) async {
-    final uid = const Uuid().v4();
+  /// [uid] and [at] (created = modified) are given only by callers that
+  /// must produce the same row on every phone (auto-added payments).
+  Future<String> create(TxnDraft d, {String? uid, String? at}) async {
+    final id = uid ?? const Uuid().v4();
     await db.transaction(() async {
-      final now = stamp(clock);
+      final now = at ?? stamp(clock);
       await db.into(db.txns).insert((await _resolve(d)).copyWith(
-            uid: Value(uid),
+            uid: Value(id),
             created: Value(now),
             modified: Value(now),
           ));
       await _touchCategory(d.categoryUid, d.date, increment: 1);
     });
-    return uid;
+    return id;
   }
 
   /// Updates a transaction. When amount, currency and account are unchanged
@@ -176,8 +178,8 @@ class TxnRepo {
     final last = date != null && (c.lastUse == null || date.compareTo(c.lastUse!) > 0) ? date : c.lastUse;
     await (db.update(db.categories)..where((x) => x.uid.equals(uid))).write(CategoriesCompanion(
       lastUse: Value(last),
+      // Usage counters are local-only: no `modified` bump, so they never win a sync.
       useCount: Value((c.useCount + increment).clamp(0, 1 << 31)),
-      modified: Value(stamp(clock)),
     ));
   }
 }

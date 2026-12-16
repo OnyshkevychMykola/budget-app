@@ -126,4 +126,27 @@ void main() {
     final list = await repo.watchAll(today: '2026-12-01').first;
     expect(list.map((r) => r.title), ['Оренда', 'Зламано']);
   });
+
+  test('auto-added payments get the same uid and stamp on every phone', () async {
+    final uid = await repo.create(payment());
+    await autoAddDue(db, txns, today: '2026-10-15');
+    final t = (await db.select(db.txns).get()).single;
+    expect(t.uid, autoTxnUid(uid, '2026-10-15'));
+    expect(t.modified, '2026-10-15T00:00:00.000Z');
+    expect(t.created, '2026-10-15T00:00:00.000Z');
+    expect(autoTxnUid(uid, '2026-10-15'), autoTxnUid(uid, '2026-10-15'));
+    expect(autoTxnUid(uid, '2026-10-15'), isNot(autoTxnUid(uid, '2026-11-15')));
+  });
+
+  test('a deleted auto-added payment is never booked again', () async {
+    final uid = await repo.create(payment());
+    await autoAddDue(db, txns, today: '2026-10-15');
+    await db.customStatement('update txns set is_removed = 1');
+    await db.customStatement('update reminders set last_added_date = null');
+    expect(await autoAddDue(db, txns, today: '2026-10-15'), 0);
+    final rows = await db.select(db.txns).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.isRemoved, isTrue);
+    expect((await repo.byUid(uid))!.lastAddedDate, '2026-10-15');
+  });
 }
