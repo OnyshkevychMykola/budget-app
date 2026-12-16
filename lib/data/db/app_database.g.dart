@@ -4714,6 +4714,272 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   }
 }
 
+class $CloudRowsTable extends CloudRows
+    with TableInfo<$CloudRowsTable, CloudRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CloudRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _tableName_Meta = const VerificationMeta(
+    'tableName_',
+  );
+  @override
+  late final GeneratedColumn<String> tableName_ = GeneratedColumn<String>(
+    'table_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedMeta = const VerificationMeta(
+    'modified',
+  );
+  @override
+  late final GeneratedColumn<String> modified = GeneratedColumn<String>(
+    'modified',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [tableName_, uid, modified];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cloud_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CloudRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('table_name')) {
+      context.handle(
+        _tableName_Meta,
+        tableName_.isAcceptableOrUnknown(data['table_name']!, _tableName_Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_tableName_Meta);
+    }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('modified')) {
+      context.handle(
+        _modifiedMeta,
+        modified.isAcceptableOrUnknown(data['modified']!, _modifiedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {tableName_, uid};
+  @override
+  CloudRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CloudRow(
+      tableName_: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}table_name'],
+      )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      modified: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modified'],
+      )!,
+    );
+  }
+
+  @override
+  $CloudRowsTable createAlias(String alias) {
+    return $CloudRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CloudRow extends DataClass implements Insertable<CloudRow> {
+  final String tableName_;
+  final String uid;
+  final String modified;
+  const CloudRow({
+    required this.tableName_,
+    required this.uid,
+    required this.modified,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['table_name'] = Variable<String>(tableName_);
+    map['uid'] = Variable<String>(uid);
+    map['modified'] = Variable<String>(modified);
+    return map;
+  }
+
+  CloudRowsCompanion toCompanion(bool nullToAbsent) {
+    return CloudRowsCompanion(
+      tableName_: Value(tableName_),
+      uid: Value(uid),
+      modified: Value(modified),
+    );
+  }
+
+  factory CloudRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CloudRow(
+      tableName_: serializer.fromJson<String>(json['tableName_']),
+      uid: serializer.fromJson<String>(json['uid']),
+      modified: serializer.fromJson<String>(json['modified']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'tableName_': serializer.toJson<String>(tableName_),
+      'uid': serializer.toJson<String>(uid),
+      'modified': serializer.toJson<String>(modified),
+    };
+  }
+
+  CloudRow copyWith({String? tableName_, String? uid, String? modified}) =>
+      CloudRow(
+        tableName_: tableName_ ?? this.tableName_,
+        uid: uid ?? this.uid,
+        modified: modified ?? this.modified,
+      );
+  CloudRow copyWithCompanion(CloudRowsCompanion data) {
+    return CloudRow(
+      tableName_: data.tableName_.present
+          ? data.tableName_.value
+          : this.tableName_,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      modified: data.modified.present ? data.modified.value : this.modified,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CloudRow(')
+          ..write('tableName_: $tableName_, ')
+          ..write('uid: $uid, ')
+          ..write('modified: $modified')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(tableName_, uid, modified);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CloudRow &&
+          other.tableName_ == this.tableName_ &&
+          other.uid == this.uid &&
+          other.modified == this.modified);
+}
+
+class CloudRowsCompanion extends UpdateCompanion<CloudRow> {
+  final Value<String> tableName_;
+  final Value<String> uid;
+  final Value<String> modified;
+  final Value<int> rowid;
+  const CloudRowsCompanion({
+    this.tableName_ = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.modified = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CloudRowsCompanion.insert({
+    required String tableName_,
+    required String uid,
+    required String modified,
+    this.rowid = const Value.absent(),
+  }) : tableName_ = Value(tableName_),
+       uid = Value(uid),
+       modified = Value(modified);
+  static Insertable<CloudRow> custom({
+    Expression<String>? tableName_,
+    Expression<String>? uid,
+    Expression<String>? modified,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (tableName_ != null) 'table_name': tableName_,
+      if (uid != null) 'uid': uid,
+      if (modified != null) 'modified': modified,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CloudRowsCompanion copyWith({
+    Value<String>? tableName_,
+    Value<String>? uid,
+    Value<String>? modified,
+    Value<int>? rowid,
+  }) {
+    return CloudRowsCompanion(
+      tableName_: tableName_ ?? this.tableName_,
+      uid: uid ?? this.uid,
+      modified: modified ?? this.modified,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (tableName_.present) {
+      map['table_name'] = Variable<String>(tableName_.value);
+    }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (modified.present) {
+      map['modified'] = Variable<String>(modified.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CloudRowsCompanion(')
+          ..write('tableName_: $tableName_, ')
+          ..write('uid: $uid, ')
+          ..write('modified: $modified, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4724,6 +4990,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RatesTable rates = $RatesTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
+  late final $CloudRowsTable cloudRows = $CloudRowsTable(this);
   late final Index txnsDate = Index(
     'txns_date',
     'CREATE INDEX txns_date ON txns (date)',
@@ -4748,6 +5015,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     rates,
     settings,
     reminders,
+    cloudRows,
     txnsDate,
     txnsAccount,
     transfersDate,
@@ -6986,6 +7254,171 @@ typedef $$RemindersTableProcessedTableManager =
       Reminder,
       PrefetchHooks Function()
     >;
+typedef $$CloudRowsTableCreateCompanionBuilder = CloudRowsCompanion Function({
+  required String tableName_,
+  required String uid,
+  required String modified,
+  Value<int> rowid,
+});
+typedef $$CloudRowsTableUpdateCompanionBuilder = CloudRowsCompanion Function({
+  Value<String> tableName_,
+  Value<String> uid,
+  Value<String> modified,
+  Value<int> rowid,
+});
+
+class $$CloudRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $CloudRowsTable> {
+  $$CloudRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get tableName_ => $composableBuilder(
+    column: $table.tableName_,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modified => $composableBuilder(
+    column: $table.modified,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CloudRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CloudRowsTable> {
+  $$CloudRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get tableName_ => $composableBuilder(
+    column: $table.tableName_,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modified => $composableBuilder(
+    column: $table.modified,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CloudRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CloudRowsTable> {
+  $$CloudRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get tableName_ => $composableBuilder(
+    column: $table.tableName_,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get modified =>
+      $composableBuilder(column: $table.modified, builder: (column) => column);
+}
+
+class $$CloudRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CloudRowsTable,
+          CloudRow,
+          $$CloudRowsTableFilterComposer,
+          $$CloudRowsTableOrderingComposer,
+          $$CloudRowsTableAnnotationComposer,
+          $$CloudRowsTableCreateCompanionBuilder,
+          $$CloudRowsTableUpdateCompanionBuilder,
+          (CloudRow, BaseReferences<_$AppDatabase, $CloudRowsTable, CloudRow>),
+          CloudRow,
+          PrefetchHooks Function()
+        > {
+  $$CloudRowsTableTableManager(_$AppDatabase db, $CloudRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CloudRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CloudRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CloudRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> tableName_ = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<String> modified = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CloudRowsCompanion(
+                tableName_: tableName_,
+                uid: uid,
+                modified: modified,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String tableName_,
+                required String uid,
+                required String modified,
+                Value<int> rowid = const Value.absent(),
+              }) => CloudRowsCompanion.insert(
+                tableName_: tableName_,
+                uid: uid,
+                modified: modified,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CloudRowsTable, CloudRow>(table),
+                  BaseReferences<_$AppDatabase, $CloudRowsTable, CloudRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CloudRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CloudRowsTable,
+      CloudRow,
+      $$CloudRowsTableFilterComposer,
+      $$CloudRowsTableOrderingComposer,
+      $$CloudRowsTableAnnotationComposer,
+      $$CloudRowsTableCreateCompanionBuilder,
+      $$CloudRowsTableUpdateCompanionBuilder,
+      (CloudRow, BaseReferences<_$AppDatabase, $CloudRowsTable, CloudRow>),
+      CloudRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7003,4 +7436,6 @@ class $AppDatabaseManager {
       $$SettingsTableTableManager(_db, _db.settings);
   $$RemindersTableTableManager get reminders =>
       $$RemindersTableTableManager(_db, _db.reminders);
+  $$CloudRowsTableTableManager get cloudRows =>
+      $$CloudRowsTableTableManager(_db, _db.cloudRows);
 }

@@ -60,5 +60,7 @@ void main() {
     expect(r.enabled, isTrue);
     expect(r.comment, '');
     expect(r.amount, isNull);
+    // v3: the cloud bookkeeping table exists and starts empty.
+    expect(await db.select(db.cloudRows).get(), isEmpty);
   });
 }

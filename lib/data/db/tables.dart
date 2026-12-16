@@ -124,3 +124,15 @@ class Reminders extends Table with SyncColumns {
   TextColumn get lastAddedDate => text().nullable()();
   TextColumn get comment => text().withDefault(const Constant(''))();
 }
+
+/// What the cloud holds for each synced row: the `modified` stamp last pushed
+/// or pulled. A row whose own `modified` differs is waiting to be pushed.
+@DataClassName('CloudRow')
+class CloudRows extends Table {
+  TextColumn get tableName_ => text().named('table_name')();
+  TextColumn get uid => text()();
+  TextColumn get modified => text()();
+
+  @override
+  Set<Column> get primaryKey => {tableName_, uid};
+}

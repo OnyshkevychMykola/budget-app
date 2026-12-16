@@ -9,7 +9,7 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Accounts, Categories, Txns, Transfers, Rates, Settings, Reminders])
+@DriftDatabase(tables: [Accounts, Categories, Txns, Transfers, Rates, Settings, Reminders, CloudRows])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -23,12 +23,13 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.createTable(reminders);
+          if (from < 3) await m.createTable(cloudRows);
         },
       );
 }
