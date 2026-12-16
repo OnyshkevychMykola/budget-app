@@ -136,4 +136,54 @@ void main() {
     sem.dispose();
     await disposeApp(t, db);
   });
+
+  group('БАЛАНС', () {
+    const nb = '\u00A0';
+    Future<void> withRate(AppDatabase d) async {
+      await seedHomeData(d);
+      await seedRate(d, 'USD', 'UAH', 44.5);
+    }
+
+    testWidgets('months: end-of-month totals at today\'s rate, only months/years groupings', (t) async {
+      await open(t, seed: withRate);
+      await tapText(t, 'по тижнях');
+      await tapText(t, 'БАЛАНС');
+      expect(find.text('по тижнях'), findsNothing);
+      expect(find.text('за датою'), findsNothing);
+      expect(find.text('за роками'), findsOneWidget);
+      expect(find.bySemanticsLabel('гру: 07.12.2026: 22${nb}955$nb₴'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^лис: 30\.11\.2026: .*445')), findsOneWidget);
+      expect(find.textContaining('без курсу'), findsNothing);
+      await tapText(t, 'за роками');
+      expect(find.bySemanticsLabel('2026: 07.12.2026: 22${nb}955$nb₴'), findsOneWidget);
+      await disposeApp(t, db);
+    });
+
+    testWidgets('archived accounts are counted', (t) async {
+      await open(t, seed: (d) async {
+        await withRate(d);
+        await seedAccount(d, 'old', 'UAH', title: 'Старий', archived: true);
+        await seedTxn(d, 'o', 'Income', 'old', 'sal', '2026-12-02', 100000);
+      });
+      await tapText(t, 'БАЛАНС');
+      expect(find.bySemanticsLabel('гру: 07.12.2026: 23${nb}955$nb₴'), findsOneWidget);
+      await disposeApp(t, db);
+    });
+
+    testWidgets('a currency without a rate is left out with a note', (t) async {
+      await open(t);
+      await tapText(t, 'БАЛАНС');
+      expect(find.bySemanticsLabel('гру: 07.12.2026: 23${nb}400$nb₴'), findsOneWidget);
+      expect(find.text('без курсу: \$'), findsOneWidget);
+      await disposeApp(t, db);
+    });
+
+    testWidgets('one account through the picker', (t) async {
+      await open(t, seed: withRate);
+      await tapText(t, 'БАЛАНС');
+      await pickAccount(t, 'Долари');
+      expect(find.bySemanticsLabel(RegExp(r'^гру: 07\.12\.2026: .*445')), findsOneWidget);
+      await disposeApp(t, db);
+    });
+  });
 }

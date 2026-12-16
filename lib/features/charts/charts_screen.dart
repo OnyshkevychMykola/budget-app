@@ -6,6 +6,9 @@ import '../../app/app_drawer.dart';
 import '../../app/theme.dart';
 import '../../core/balance/balance.dart';
 import '../../core/charts/buckets.dart';
+import '../../core/charts/balance_series.dart';
+import '../accounts/accounts_screen.dart' show missingRatesLabel;
+import '../reminders/reminders_screen.dart' show dmy;
 import '../../core/money/money_format.dart';
 import '../../data/db/app_database.dart';
 import '../../providers.dart';
@@ -34,6 +37,29 @@ final _chartTxnsProvider = StreamProvider<List<TxnRec>>((ref) {
       ]);
 });
 
+/// Every non-removed transfer (opening balances included), live.
+final _chartTransfersProvider = StreamProvider<List<TransferRec>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.transfers)..where((t) => t.isRemoved.not())).watch().map((rows) => [
+        for (final t in rows)
+          TransferRec(
+            fromAccountUid: t.fromAccountUid,
+            toAccountUid: t.toAccountUid,
+            fromAmount: t.fromAmount,
+            toAmount: t.toAmount,
+            date: t.date,
+          ),
+      ]);
+});
+
+/// Today's rates into UAH, live.
+final _ratesToUahProvider = StreamProvider<Map<String, double>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.rates)..where((r) => r.toCode.equals('UAH')))
+      .watch()
+      .map((rows) => {for (final r in rows) r.fromCode: r.value});
+});
+
 String _money(int v) => formatMoney(v, 'UAH');
 
 /// «Діаграми» (UI-SPEC §3.7, §3A).
@@ -45,7 +71,7 @@ class ChartsScreen extends ConsumerStatefulWidget {
 }
 
 class _ChartsScreenState extends ConsumerState<ChartsScreen> {
-  /// `All`, `Expense` or `Income`.
+  /// `All`, `Expense`, `Income` or `Balance`.
   String _type = 'All';
   ChartGrouping _grouping = ChartGrouping.months;
   DateTime? _anchor;
@@ -66,7 +92,10 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
         : [for (final t in all) if (_accountUid == null || t.accountUid == _accountUid) t];
     final first = txns.isEmpty ? null : txns.map((t) => t.date).reduce((a, b) => a.compareTo(b) < 0 ? a : b);
     final buckets = bucketsFor(_grouping, anchor, firstDataDate: first ?? _iso(today), firstWeekday: firstWeekday);
-    final groups = _groups(buckets, txns, cats);
+    final missing = <String>{};
+    final groups = _type == 'Balance'
+        ? _balanceGroups(buckets, all ?? const [], summary, _iso(today), missing)
+        : _groups(buckets, txns, cats);
     final hasData = groups.any((g) => g.semanticsLabel.isNotEmpty);
 
     final canMove = _grouping != ChartGrouping.years;
@@ -93,6 +122,11 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
           child: _ChartTypeTabs(type: _type, onChanged: (v) => setState(() {
             _type = v;
             _selected = null;
+            // The balance has no weekly/daily view.
+            if (v == 'Balance' && (_grouping == ChartGrouping.weeks || _grouping == ChartGrouping.days)) {
+              _grouping = ChartGrouping.months;
+              _anchor = null;
+            }
           })),
         ),
       ),
@@ -149,6 +183,11 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
                     ),
                   ),
                   if (_type == 'All') const _Legend(),
+                  if (_type == 'Balance' && missing.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(missingRatesLabel(missing), style: const TextStyle(fontSize: 15, color: AppColors.error)),
+                    ),
                   if (sel != null && sel < groups.length) _Tooltip(group: groups[sel]),
                 ],
               ]),
@@ -190,8 +229,10 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
     return Row(children: [
       tab('за роками', ChartGrouping.years),
       tab('по місяцях', ChartGrouping.months),
-      tab('по тижнях', ChartGrouping.weeks),
-      tab('за датою', ChartGrouping.days),
+      if (_type != 'Balance') ...[
+        tab('по тижнях', ChartGrouping.weeks),
+        tab('за датою', ChartGrouping.days),
+      ],
     ]);
   }
 
@@ -212,6 +253,32 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
         _selected = null;
       });
     }
+  }
+
+  /// One bar per bucket: the money at its end date, at today's rates.
+  /// Archived accounts count; a picked account counts even if it is
+  /// excluded from the balance.
+  List<BarGroup> _balanceGroups(
+      List<Bucket> buckets, List<TxnRec> txns, AccountsSummary? summary, String today, Set<String> missing) {
+    final rates = ref.watch(_ratesToUahProvider).value ?? const <String, double>{};
+    final transfers = ref.watch(_chartTransfersProvider).value ?? const <TransferRec>[];
+    final accounts = [
+      for (final a in summary?.allAccounts ?? const <Account>[])
+        if (_accountUid == null || a.uid == _accountUid)
+          AccountRec(uid: a.uid, currencyCode: a.currencyCode, ignoreInBalance: _accountUid == null && a.ignoreInBalance),
+    ];
+    final bars = balanceBars(buckets, accounts, txns, transfers, (c) => rates[c], today: today, missingRates: missing);
+    return [
+      for (var i = 0; i < buckets.length; i++)
+        BarGroup(
+          label: buckets[i].label,
+          sublabel: buckets[i].sublabel,
+          bars: bars[i] == null ? const [] : [[BarSegment(bars[i]! > 0 ? bars[i]! : 0, AppColors.primary)]],
+          semanticsLabel: bars[i] == null
+              ? ''
+              : '${buckets[i].label}: ${dmy(balanceBarDate(buckets[i], today))}: ${_money(bars[i]!)}',
+        ),
+    ];
   }
 
   List<BarGroup> _groups(List<Bucket> buckets, List<TxnRec> txns, Map<String, Category> cats) {
@@ -271,7 +338,7 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
 String _iso(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-/// ЗАГАЛЬНІ / ВИТРАТИ / ДОХІД, same look as the two-tab [TypeTabs].
+/// ЗАГАЛЬНІ / ВИТРАТИ / ДОХІД / БАЛАНС, same look as the two-tab [TypeTabs].
 class _ChartTypeTabs extends StatelessWidget {
   const _ChartTypeTabs({required this.type, required this.onChanged});
   final String type;
@@ -305,7 +372,7 @@ class _ChartTypeTabs extends StatelessWidget {
       );
     }
 
-    return Row(children: [tab('All', 'ЗАГАЛЬНІ'), tab('Expense', 'ВИТРАТИ'), tab('Income', 'ДОХІД')]);
+    return Row(children: [tab('All', 'ЗАГАЛЬНІ'), tab('Expense', 'ВИТРАТИ'), tab('Income', 'ДОХІД'), tab('Balance', 'БАЛАНС')]);
   }
 }
 
