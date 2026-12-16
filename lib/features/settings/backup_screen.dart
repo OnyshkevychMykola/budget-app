@@ -80,6 +80,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       });
 
   Future<void> _restore() => _run(() async {
+        if (ref.read(syncControllerProvider).user != null) {
+          _say('Щоб відновити з файлу, спершу вийдіть із синхронізації.', error: true);
+          return;
+        }
         final bytes = await _io.pickFile();
         if (bytes == null) return;
         final validated = await readOwnBackup(bytes, await _io.tempDir());

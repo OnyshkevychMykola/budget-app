@@ -77,6 +77,11 @@ class SettingsScreen extends ConsumerWidget {
           },
         ),
         const Divider(height: 1),
+        ListTile(
+          title: const Text('Синхронізація'),
+          subtitle: Text(ref.watch(syncControllerProvider).user?.email ?? 'Вимкнено', style: sub),
+          onTap: () => context.push('/settings/sync'),
+        ),
         ListTile(title: const Text('Курси валют'), onTap: () => context.push('/settings/rates')),
         ListTile(title: const Text('Імпорт з бекапу'), onTap: () => context.push('/import')),
         ListTile(title: const Text('Резервна копія'), onTap: () => context.push('/settings/backup')),
@@ -84,7 +89,12 @@ class SettingsScreen extends ConsumerWidget {
         ListTile(
           title: const Text('Видалити всі дані', style: TextStyle(color: AppColors.error)),
           onTap: () async {
-            if (await showDialog<bool>(context: context, builder: (_) => const _DeleteAllDialog()) != true) return;
+            final signedIn = ref.read(syncControllerProvider).user != null;
+            if (await showDialog<bool>(context: context, builder: (_) => _DeleteAllDialog(signedIn: signedIn)) != true) {
+              return;
+            }
+            // Stop syncing first so the wipe is not pushed; the cloud copy stays.
+            if (signedIn) await ref.read(syncControllerProvider.notifier).signOut();
             await deleteAllData(ref.read(databaseProvider));
             // The undo snapshot is a full copy of the data: wipe it too.
             final undo = File('${(await ref.read(backupIoProvider).docsDir()).path}/$kBeforeRestoreName');
@@ -104,7 +114,8 @@ class SettingsScreen extends ConsumerWidget {
 
 /// Asks to type `ВИДАЛИТИ` before wiping everything.
 class _DeleteAllDialog extends StatefulWidget {
-  const _DeleteAllDialog();
+  const _DeleteAllDialog({required this.signedIn});
+  final bool signedIn;
 
   @override
   State<_DeleteAllDialog> createState() => _DeleteAllDialogState();
@@ -123,7 +134,8 @@ class _DeleteAllDialogState extends State<_DeleteAllDialog> {
   Widget build(BuildContext context) => AlertDialog(
         title: const Text('Видалити всі дані?'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Усі рахунки, операції та налаштування буде видалено. Щоб підтвердити, введіть ВИДАЛИТИ.'),
+          Text('Усі рахунки, операції та налаштування на цьому телефоні буде видалено.'
+              '${widget.signedIn ? ' Дані в хмарі залишаться.' : ''} Щоб підтвердити, введіть ВИДАЛИТИ.'),
           TextField(key: const Key('confirm-word'), controller: _word, onChanged: (_) => setState(() {})),
         ]),
         actions: [

@@ -34,12 +34,22 @@ class _ObrBudgetAppState extends State<ObrBudgetApp> with WidgetsBindingObserver
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ProviderScope.containerOf(context).read(ratesServiceProvider).refresh();
       _autoAdd();
+      _sync();
     });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _autoAdd();
+    if (state == AppLifecycleState.resumed) {
+      _autoAdd();
+      _sync();
+    }
+  }
+
+  /// Starts the sync controller (it signs in from the stored session) or syncs now.
+  void _sync() {
+    if (!mounted) return;
+    ProviderScope.containerOf(context).read(syncControllerProvider.notifier).syncNow();
   }
 
   /// Books due regular payments; failures never reach the UI.

@@ -13,6 +13,7 @@ import '../features/reminders/reminders_screen.dart';
 import '../features/settings/backup_screen.dart';
 import '../features/settings/rates_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/settings/sync_screen.dart';
 import '../core/period/period.dart';
 import '../features/transfers/transfer_form_screen.dart';
 import '../features/transfers/transfer_history_screen.dart';
@@ -57,6 +58,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         GoRoute(path: '/reminders/:uid/edit', builder: (_, st) => ReminderFormScreen(editUid: st.pathParameters['uid'])),
         GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
         GoRoute(path: '/settings/backup', builder: (_, _) => const BackupScreen()),
+        GoRoute(path: '/settings/sync', builder: (_, _) => const SyncScreen()),
         GoRoute(path: '/settings/rates', builder: (_, _) => const RatesScreen()),
         GoRoute(path: '/import', builder: (_, _) => const ImportScreen()),
         GoRoute(path: '/transactions', builder: (_, _) => const TxnListScreen()),

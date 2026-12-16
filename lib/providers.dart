@@ -11,6 +11,9 @@ import 'platform/http_client.dart';
 import 'data/repo/summary.dart';
 import 'data/repo/transfer_repo.dart';
 import 'data/repo/txn_repo.dart';
+import 'data/sync/auth_service.dart';
+import 'data/sync/cloud_store.dart';
+import 'data/sync/sync_controller.dart';
 
 export 'data/repo/summary.dart' show AccountsSummary;
 export 'platform/http_client.dart' show httpClientProvider;
@@ -63,3 +66,12 @@ final prefsProvider = Provider<Prefs?>((ref) {
   final m = ref.watch(settingsProvider).value;
   return m == null ? null : Prefs.fromMap(m);
 });
+
+/// Who is signed in for sync; Firebase replaces it once configured.
+final authServiceProvider = Provider<AuthService>((ref) => const UnconfiguredAuthService());
+
+/// One household's cloud rows; Firebase replaces it once configured.
+final cloudStoreProvider = Provider.family<CloudStore, String>(
+    (ref, household) => throw UnimplementedError('cloud store not configured'));
+
+final syncControllerProvider = NotifierProvider<SyncController, SyncState>(SyncController.new);
