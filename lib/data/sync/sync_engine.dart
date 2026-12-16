@@ -26,12 +26,21 @@ enum FirstSignIn {
 enum FirstSignInChoice { merge, replace }
 
 class SyncResult {
-  const SyncResult({required this.pulled, required this.pushed});
+  const SyncResult({required this.pulled, required this.pushed, this.needsPassword = false});
   final int pulled, pushed;
+
+  /// The cloud holds docs this phone cannot decrypt (password changed
+  /// elsewhere, or no key yet); nothing was changed.
+  final bool needsPassword;
+}
+
+class _NeedsPassword implements Exception {
+  const _NeedsPassword();
 }
 
 const _pulledAtKey = 'sync.pulledAt';
 const _householdKey = 'sync.householdId';
+const _encKey = 'sync.enc';
 
 /// Two-way, last-writer-wins sync of the synced tables with one household's
 /// [CloudStore]. Pull first (so conflicts resolve locally), then push what
@@ -89,9 +98,44 @@ class SyncEngine {
   }
 
   Future<SyncResult> sync() async {
-    final pulled = await _pull();
+    // Step 2 starts by re-sending everything encrypted, once per phone.
+    if (codec.enc > 0 && await _setting(_encKey) != '${codec.enc}') {
+      await db.transaction(() async {
+        await db.delete(db.cloudRows).go();
+        await _set(_encKey, '${codec.enc}');
+      });
+    }
+    final int pulled;
+    try {
+      pulled = await _pull();
+    } on _NeedsPassword {
+      return const SyncResult(pulled: 0, pushed: 0, needsPassword: true);
+    }
     final pushed = await _push();
     return SyncResult(pulled: pulled, pushed: pushed);
+  }
+
+  /// After a password reset: the cloud is rewritten from this phone with the
+  /// current key (the other phone then asks for the new password).
+  Future<SyncResult> reupload() async {
+    await cloud.clear();
+    await db.transaction(() async {
+      await db.delete(db.cloudRows).go();
+      await _set(_pulledAtKey, '0');
+      await _set(_encKey, '${codec.enc}');
+      await _set(_householdKey, householdId);
+    });
+    return SyncResult(pulled: 0, pushed: await _push());
+  }
+
+  Map<String, Object?> _decode(CloudDoc d) {
+    if (d.enc == 0) return const PlainCodec().decode(d);
+    if (d.enc != codec.enc) throw const _NeedsPassword();
+    try {
+      return codec.decode(d);
+    } on Exception {
+      throw const _NeedsPassword();
+    }
   }
 
   Future<int> _pull() async {
@@ -108,11 +152,15 @@ class SyncEngine {
           final t = synced(d.table);
           final local = await t.local(db, d.uid);
           final localModified = local?['modified'] as String?;
+          // Decode even rows that lose to the local copy: a stale key must be
+          // noticed before this phone pushes anything encrypted with it.
+          final row = _decode(d);
           if (localModified == null || d.modified.compareTo(localModified) > 0) {
-            await t.apply(db, codec.decode(d));
+            await t.apply(db, row);
             applied++;
           }
-          await markSynced(db, d.table, d.uid, d.modified);
+          // A plaintext doc seen by an encrypting phone stays pending: it goes back encrypted.
+          if (d.enc == codec.enc) await markSynced(db, d.table, d.uid, d.modified);
         }
         at = page.last.serverAt!;
         await _set(_pulledAtKey, '$at');
@@ -138,7 +186,7 @@ class SyncEngine {
             modified: row['modified']! as String,
             isRemoved: row['is_removed'] == 1,
             enc: codec.enc,
-            data: codec.encode(row),
+            data: codec.encode(row, table: table, uid: row['uid']! as String),
             device: device,
           ),
       ]);

@@ -4,7 +4,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obr_budget/data/db/app_database.dart';
+import 'package:obr_budget/data/sync/crypto_codec.dart';
 import 'package:obr_budget/data/sync/doc_codec.dart';
+import 'package:obr_budget/data/sync/key_store.dart';
 import 'package:obr_budget/data/sync/sync_engine.dart';
 import 'package:obr_budget/platform/backup_io.dart';
 import 'package:obr_budget/providers.dart';
@@ -46,6 +48,8 @@ void main() {
       authServiceProvider.overrideWithValue(auth),
       cloudStoreProvider.overrideWith((ref, h) => cloudOf(h)),
       backupIoProvider.overrideWithValue(_TmpIo(Directory.systemTemp.createTempSync('sync_test'))),
+      keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+      keyDerivationProvider.overrideWithValue((pw, h) => deriveKey(pw, h, memory: 64, iterations: 1)),
     ]);
     await t.pump(const Duration(seconds: 1));
     await settleDb(t);
@@ -66,12 +70,15 @@ void main() {
     await tap(t, find.text(button));
   }
 
-  /// Puts household [h]'s data into its cloud from another phone.
-  Future<void> otherPhoneUploads(WidgetTester t, String h) => t.runAsync(() async {
+  /// Puts household [h]'s data into its cloud from another phone, encrypted
+  /// with [password]'s key (plain when null).
+  Future<void> otherPhoneUploads(WidgetTester t, String h, {String? password}) => t.runAsync(() async {
         final other = AppDatabase(NativeDatabase.memory());
         await seedAccount(other, 'cash', 'UAH', title: 'Готівка');
-        await SyncEngine(other, cloudOf(h), const PlainCodec(), device: 'x', householdId: h)
-            .start(FirstSignInChoice.merge);
+        final codec = password == null
+            ? const PlainCodec()
+            : CryptoCodec(await deriveKey(password, h, memory: 64, iterations: 1)) as DocCodec;
+        await SyncEngine(other, cloudOf(h), codec, device: 'x', householdId: h).start(FirstSignInChoice.merge);
         await other.close();
       });
 
@@ -88,6 +95,8 @@ void main() {
     expect(find.text('new@x.ua'), findsOneWidget);
     expect(find.textContaining('Остання синхронізація:'), findsOneWidget);
     expect(cloudOf('uid-new@x.ua').docs.map((d) => d.uid), ['card']);
+    expect(cloudOf('uid-new@x.ua').docs.single.enc, 1, reason: 'encrypted');
+    expect(cloudOf('uid-new@x.ua').docs.single.data.contains('Картка'), isFalse);
     await disposeApp(t, db);
   });
 
@@ -150,6 +159,18 @@ void main() {
     await tap(t, find.text('ТАК'));
     expect(auth.current, isNull);
     expect(await accountTitles(t), isEmpty);
+    await disposeApp(t, db);
+  });
+
+  testWidgets('cloud encrypted with an older password asks for it, then opens', (t) async {
+    await open(t);
+    await otherPhoneUploads(t, 'h1', password: 'old-pass');
+    await signIn(t, 'fam@x.ua', 'secret1');
+    expect(find.textContaining("Введіть пароль сім'ї"), findsOneWidget);
+    await t.enterText(find.byKey(const Key('unlock-password')), 'old-pass');
+    await tap(t, find.text('Підтвердити'));
+    expect(await accountTitles(t), ['Готівка']);
+    expect(find.textContaining('Остання синхронізація:'), findsOneWidget);
     await disposeApp(t, db);
   });
 }

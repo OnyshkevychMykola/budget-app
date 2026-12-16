@@ -13,6 +13,8 @@ import 'data/repo/transfer_repo.dart';
 import 'data/repo/txn_repo.dart';
 import 'data/sync/auth_service.dart';
 import 'data/sync/cloud_store.dart';
+import 'data/sync/crypto_codec.dart';
+import 'data/sync/key_store.dart';
 import 'data/sync/sync_controller.dart';
 
 export 'data/repo/summary.dart' show AccountsSummary;
@@ -73,5 +75,12 @@ final authServiceProvider = Provider<AuthService>((ref) => const UnconfiguredAut
 /// One household's cloud rows; Firebase replaces it once configured.
 final cloudStoreProvider = Provider.family<CloudStore, String>(
     (ref, household) => throw UnimplementedError('cloud store not configured'));
+
+/// Where the household key is kept (Android Keystore in the app).
+final keyStoreProvider = Provider<KeyStore>((ref) => const SecureKeyStore());
+
+/// Password → key; tests use cheap parameters.
+final keyDerivationProvider =
+    Provider<Future<List<int>> Function(String password, String household)>((ref) => deriveKey);
 
 final syncControllerProvider = NotifierProvider<SyncController, SyncState>(SyncController.new);

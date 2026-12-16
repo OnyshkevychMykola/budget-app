@@ -8,13 +8,13 @@ import 'package:uuid/uuid.dart';
 import '../db/app_database.dart';
 import 'auth_service.dart';
 import 'cloud_store.dart';
-import 'doc_codec.dart';
+import 'crypto_codec.dart';
 import 'sync_engine.dart';
 import 'synced_tables.dart';
 import '../../providers.dart';
 
 class SyncState {
-  const SyncState({this.user, this.busy = false, this.lastSync, this.error, this.ask});
+  const SyncState({this.user, this.busy = false, this.lastSync, this.error, this.ask, this.needsPassword = false});
 
   final AuthUser? user;
   final bool busy;
@@ -24,14 +24,18 @@ class SyncState {
   /// Set while the first sign-in waits for «Об'єднати» / «Замінити».
   final FirstSignIn? ask;
 
+  /// No usable key on this phone: ask for the household password.
+  final bool needsPassword;
+
   SyncState copyWith({AuthUser? user, bool clearUser = false, bool? busy, DateTime? lastSync, String? error,
-          bool clearError = false, FirstSignIn? ask, bool clearAsk = false}) =>
+          bool clearError = false, FirstSignIn? ask, bool clearAsk = false, bool? needsPassword}) =>
       SyncState(
         user: clearUser ? null : (user ?? this.user),
         busy: busy ?? this.busy,
         lastSync: lastSync ?? this.lastSync,
         error: clearError ? null : (error ?? this.error),
         ask: clearAsk ? null : (ask ?? this.ask),
+        needsPassword: needsPassword ?? this.needsPassword,
       );
 }
 
@@ -84,7 +88,18 @@ class SyncController extends Notifier<SyncState> {
       return;
     }
     state = state.copyWith(user: u, clearError: true);
-    _engine = SyncEngine(_db(), _cloudFor(u.uid), const PlainCodec(), device: await _device(), householdId: u.uid);
+    final key = await ref.read(keyStoreProvider).read(u.uid);
+    if (key == null) {
+      state = state.copyWith(needsPassword: true);
+      return;
+    }
+    await _open(u, key);
+  }
+
+  Future<void> _open(AuthUser u, List<int> key) async {
+    _detach();
+    state = state.copyWith(needsPassword: false);
+    _engine = SyncEngine(_db(), _cloudFor(u.uid), CryptoCodec(key), device: await _device(), householdId: u.uid);
     await _guard(() async {
       final first = await _engine!.inspect();
       switch (first) {
@@ -105,7 +120,7 @@ class SyncController extends Notifier<SyncState> {
     if (e == null) return;
     state = state.copyWith(clearAsk: true, busy: true);
     await _guard(() async {
-      await e.start(choice);
+      if (_locked(await e.start(choice))) return;
       state = state.copyWith(lastSync: DateTime.now());
       _attach();
     });
@@ -135,7 +150,7 @@ class SyncController extends Notifier<SyncState> {
     _running = true;
     state = state.copyWith(busy: true);
     await _guard(() async {
-      await e.sync();
+      if (_locked(await e.sync())) return;
       state = state.copyWith(lastSync: DateTime.now(), clearError: true);
     });
     _running = false;
@@ -144,6 +159,45 @@ class SyncController extends Notifier<SyncState> {
       _again = false;
       await syncNow();
     }
+  }
+
+  /// A stale key: stop syncing and ask for the password.
+  bool _locked(SyncResult r) {
+    if (!r.needsPassword) return false;
+    _detach();
+    state = state.copyWith(needsPassword: true);
+    return true;
+  }
+
+  Future<List<int>> _keyFor(AuthUser u, String password) async {
+    final key = await ref.read(keyDerivationProvider)(password, u.uid);
+    await ref.read(keyStoreProvider).write(u.uid, key);
+    return key;
+  }
+
+  /// The household password typed again (after a change on another phone).
+  Future<void> unlock(String password) async {
+    final u = state.user;
+    if (u == null) return;
+    state = state.copyWith(busy: true, clearError: true);
+    await _open(u, await _keyFor(u, password));
+    state = state.copyWith(busy: false);
+  }
+
+  /// After a password reset: rewrite the cloud from this phone with [password].
+  Future<void> reupload(String password) async {
+    final u = state.user;
+    if (u == null) return;
+    state = state.copyWith(busy: true, clearError: true, needsPassword: false);
+    final key = await _keyFor(u, password);
+    _detach();
+    _engine = SyncEngine(_db(), _cloudFor(u.uid), CryptoCodec(key), device: await _device(), householdId: u.uid);
+    await _guard(() async {
+      await _engine!.reupload();
+      state = state.copyWith(lastSync: DateTime.now());
+      _attach();
+    });
+    state = state.copyWith(busy: false);
   }
 
   Future<void> _guard(Future<void> Function() job) async {
@@ -157,9 +211,12 @@ class SyncController extends Notifier<SyncState> {
     }
   }
 
-  Future<void> signIn(String email, String password) => _authCall(() => _auth().signIn(email.trim(), password));
+  /// Signs in and derives the household key from [password] (kept on the phone).
+  Future<void> signIn(String email, String password) =>
+      _authCall(() async => _keyFor(await _auth().signIn(email.trim(), password), password));
 
-  Future<void> register(String email, String password) => _authCall(() => _auth().register(email.trim(), password));
+  Future<void> register(String email, String password) =>
+      _authCall(() async => _keyFor(await _auth().register(email.trim(), password), password));
 
   Future<void> resetPassword(String email) => _authCall(() => _auth().resetPassword(email.trim()));
 
@@ -167,6 +224,12 @@ class SyncController extends Notifier<SyncState> {
     state = state.copyWith(clearError: true);
     try {
       await call();
+      // The auth stream may have arrived before the key was stored.
+      final u = state.user;
+      if (u != null && state.needsPassword) {
+        final key = await ref.read(keyStoreProvider).read(u.uid);
+        if (key != null) await _open(u, key);
+      }
     } on AuthException catch (e) {
       state = state.copyWith(error: e.message);
     }

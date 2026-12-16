@@ -27,7 +27,8 @@ class CloudDoc {
 /// Turns a row (SQL column → value) into [CloudDoc.data] and back.
 abstract class DocCodec {
   int get enc;
-  String encode(Map<String, Object?> row);
+  /// [table] and [uid] identify the doc (an encrypting codec binds the data to them).
+  String encode(Map<String, Object?> row, {required String table, required String uid});
   Map<String, Object?> decode(CloudDoc doc);
 }
 
@@ -39,7 +40,7 @@ class PlainCodec implements DocCodec {
   int get enc => 0;
 
   @override
-  String encode(Map<String, Object?> row) => jsonEncode(row);
+  String encode(Map<String, Object?> row, {required String table, required String uid}) => jsonEncode(row);
 
   @override
   Map<String, Object?> decode(CloudDoc doc) => (jsonDecode(doc.data) as Map).cast<String, Object?>();

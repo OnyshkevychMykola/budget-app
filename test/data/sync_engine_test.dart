@@ -4,6 +4,7 @@ import 'package:obr_budget/core/schedule/schedule.dart';
 import 'package:obr_budget/data/db/app_database.dart';
 import 'package:obr_budget/data/repo/reminders_repo.dart';
 import 'package:obr_budget/data/repo/txn_repo.dart';
+import 'package:obr_budget/data/sync/crypto_codec.dart';
 import 'package:obr_budget/data/sync/doc_codec.dart';
 import 'package:obr_budget/data/sync/sync_engine.dart';
 
@@ -170,5 +171,66 @@ void main() {
     final other = engine(a, 'a', household: 'h2');
     expect(await other.inspect(), FirstSignIn.replaceOnly);
     expect(() => other.start(FirstSignInChoice.merge), throwsStateError);
+  });
+
+  group('encryption', () {
+    late List<int> k1, k2;
+    setUpAll(() async {
+      k1 = await deriveKey('пароль1', 'h1', memory: 64, iterations: 1);
+      k2 = await deriveKey('пароль2', 'h1', memory: 64, iterations: 1);
+    });
+    SyncEngine crypt(AppDatabase db, String device, List<int> key) =>
+        SyncEngine(db, cloud, CryptoCodec(key), device: device, householdId: 'h1');
+
+    test('step-1 plaintext docs are re-encrypted once; the other phone reads them', () async {
+      await seedHomeData(a);
+      await ea.start(FirstSignInChoice.merge);
+      expect(cloud.docs.every((d) => d.enc == 0), isTrue);
+      await crypt(a, 'a', k1).sync();
+      expect(cloud.docs.every((d) => d.enc == 1), isTrue);
+      expect(cloud.docs.any((d) => d.data.contains('Картка')), isFalse);
+      final calls = cloud.putCalls;
+      await crypt(a, 'a', k1).sync();
+      expect(cloud.putCalls, calls, reason: 'migration happens once');
+      await crypt(b, 'b', k1).start(FirstSignInChoice.merge);
+      expect(await rows(b, 'accounts'), await rows(a, 'accounts'));
+    });
+
+    test('a stale key asks for the password and changes nothing', () async {
+      await seedHomeData(a);
+      await crypt(a, 'a', k1).start(FirstSignInChoice.merge);
+      await seedAccount(b, 'own', 'UAH');
+      final eStale = crypt(b, 'b', k2);
+      final r = await eStale.start(FirstSignInChoice.merge);
+      expect(r.needsPassword, isTrue);
+      expect((await rows(b, 'accounts')).map((x) => x['uid']), ['own']);
+      expect(cloud.docs.where((d) => d.uid == 'own'), isEmpty, reason: 'nothing pushed with the wrong key');
+      final plain = await engine(b, 'b').sync();
+      expect(plain.needsPassword, isTrue, reason: 'no key at all');
+    });
+
+    test('a stale key is noticed even when every cloud row is older than the local one', () async {
+      await seedHomeData(a);
+      await crypt(a, 'a', k1).start(FirstSignInChoice.merge);
+      await crypt(b, 'b', k1).start(FirstSignInChoice.merge);
+      await a.customStatement("update accounts set title = 'нова', modified = '2026-12-08T00:00:00.000Z' where uid = 'card'");
+      await crypt(a, 'a', k1).sync();
+      // B edits the same row later, but now holds a stale key.
+      await b.customStatement("update accounts set title = 'з B', modified = '2026-12-09T00:00:00.000Z' where uid = 'card'");
+      final calls = cloud.putCalls;
+      final r = await crypt(b, 'b', k2).sync();
+      expect(r.needsPassword, isTrue);
+      expect(cloud.putCalls, calls, reason: 'nothing pushed with a stale key');
+    });
+
+    test('re-upload after a password reset rewrites the cloud with the new key', () async {
+      await seedHomeData(a);
+      await crypt(a, 'a', k1).start(FirstSignInChoice.merge);
+      await crypt(a, 'a', k2).reupload();
+      expect(cloud.docs.length, (await rows(a, 'accounts')).length + 3 + 5);
+      final r = await crypt(b, 'b', k2).start(FirstSignInChoice.merge);
+      expect(r.needsPassword, isFalse);
+      expect(await rows(b, 'txns'), await rows(a, 'txns'));
+    });
   });
 }

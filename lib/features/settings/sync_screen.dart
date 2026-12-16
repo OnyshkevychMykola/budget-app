@@ -84,6 +84,24 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
               onPressed: () => _c.register(_email.text, _password.text),
               child: const Text("Створити обліковий запис сім'ї")),
           TextButton(onPressed: () => _c.resetPassword(_email.text), child: const Text('Забули пароль?')),
+        ] else if (s.needsPassword) ...[
+          Text(user.email, style: TextStyle(fontSize: 20, color: p.text)),
+          const SizedBox(height: 8),
+          Text("Введіть пароль сім'ї, щоб розшифрувати дані. Якщо пароль скидали через email, "
+              'завантажте дані з цього телефона в хмару заново.',
+              style: TextStyle(color: p.textSecondary)),
+          TextField(
+              key: const Key('unlock-password'),
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Пароль')),
+          if (s.busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
+          const SizedBox(height: 20),
+          FilledButton(onPressed: s.busy ? null : () => _c.unlock(_password.text), child: const Text('Підтвердити')),
+          TextButton(
+              onPressed: s.busy ? null : () => _c.reupload(_password.text),
+              child: const Text('Завантажити дані з цього телефона в хмару заново')),
+          TextButton(onPressed: _c.signOut, child: const Text('Вийти')),
         ] else ...[
           Text(user.email, style: TextStyle(fontSize: 20, color: p.text)),
           const SizedBox(height: 8),
