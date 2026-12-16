@@ -360,7 +360,8 @@ class _ChartTypeTabs extends StatelessWidget {
         child: InkWell(
           onTap: () => onChanged(value),
           child: Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 8),
+            // Side padding keeps four scaled-down labels apart.
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
             child: Center(
               child: Container(
                 padding: const EdgeInsets.only(bottom: 4),

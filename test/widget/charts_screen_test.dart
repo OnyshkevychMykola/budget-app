@@ -137,6 +137,16 @@ void main() {
     await disposeApp(t, db);
   });
 
+  testWidgets('four type tabs keep a gap between labels on a phone', (t) async {
+    await open(t);
+    usePhoneSize(t, width: 393);
+    await t.pump();
+    final all = t.getRect(find.text('ЗАГАЛЬНІ')), exp = t.getRect(find.text('ВИТРАТИ'));
+    expect(all.left, greaterThanOrEqualTo(6));
+    expect(exp.left - all.right, greaterThanOrEqualTo(10));
+    await disposeApp(t, db);
+  });
+
   group('БАЛАНС', () {
     const nb = '\u00A0';
     Future<void> withRate(AppDatabase d) async {
