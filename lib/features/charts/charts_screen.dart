@@ -110,20 +110,20 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
                     width: 48,
                     child: canMove
                         ? IconButton(
-                            icon: const Icon(Icons.chevron_left, color: AppColors.textSecondary),
+                            icon: Icon(Icons.chevron_left, color: AppPalette.of(context).textSecondary),
                             onPressed: () => _shift(anchor, -1))
                         : null,
                   ),
                   Expanded(
                     child: Text(bucketsTitle(_grouping, anchor, firstWeekday: firstWeekday),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 18, color: AppColors.text, decoration: TextDecoration.underline)),
+                        style: TextStyle(fontSize: 18, color: AppPalette.of(context).text, decoration: TextDecoration.underline)),
                   ),
                   SizedBox(
                     width: 48,
                     child: showNext
                         ? IconButton(
-                            icon: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                            icon: Icon(Icons.chevron_right, color: AppPalette.of(context).textSecondary),
                             onPressed: () => _shift(anchor, 1))
                         : null,
                   ),
@@ -132,11 +132,11 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
                 if (all == null)
                   const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()))
                 else if (!hasData)
-                  const SizedBox(
+                  SizedBox(
                     height: 220,
                     child: Center(
                       child: Text('Немає даних за цей період',
-                          style: TextStyle(fontSize: 17, color: AppColors.textSecondary)),
+                          style: TextStyle(fontSize: 17, color: AppPalette.of(context).textSecondary)),
                     ),
                   )
                 else ...[
@@ -179,7 +179,7 @@ class _ChartsScreenState extends ConsumerState<ChartsScreen> {
               child: Text(label,
                   style: TextStyle(
                       fontSize: 17,
-                      color: on ? AppColors.accentText : AppColors.textSecondary,
+                      color: on ? AppPalette.of(context).accentText : AppPalette.of(context).textSecondary,
                       fontWeight: on ? FontWeight.w600 : FontWeight.normal)),
             ),
           ),
@@ -317,7 +317,7 @@ class _Legend extends StatelessWidget {
     Widget item(Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.circle, size: 12, color: c),
           const SizedBox(width: 4),
-          Text(t, style: const TextStyle(fontSize: 13, color: AppColors.text)),
+          Text(t, style: TextStyle(fontSize: 13, color: AppPalette.of(context).text)),
         ]);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -342,7 +342,7 @@ class _Tooltip extends StatelessWidget {
     return Card(
       key: const Key('chart-tooltip'),
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      color: AppColors.background,
+      color: AppPalette.of(context).background,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

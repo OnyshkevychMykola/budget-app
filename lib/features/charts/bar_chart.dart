@@ -75,7 +75,7 @@ class _Group extends StatelessWidget {
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(group.label, style: const TextStyle(fontSize: 13, color: AppColors.text)),
+            child: Text(group.label, style: TextStyle(fontSize: 13, color: AppPalette.of(context).text)),
           ),
           SizedBox(
             height: 16,
@@ -83,7 +83,7 @@ class _Group extends StatelessWidget {
                 ? null
                 : FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(group.sublabel!, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                    child: Text(group.sublabel!, style: TextStyle(fontSize: 11, color: AppPalette.of(context).textSecondary)),
                   ),
           ),
         ]),

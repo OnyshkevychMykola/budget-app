@@ -39,10 +39,10 @@ class CategoryTxnsScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 48),
             children: [
               if (txns.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(48),
                   child: Text('За вибраний період не було транзакцій',
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: AppColors.textSecondary)),
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: AppPalette.of(context).textSecondary)),
                 )
               else
                 TxnRows(txns: txns, categories: categories, accounts: accounts),

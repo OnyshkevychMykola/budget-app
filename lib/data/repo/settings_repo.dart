@@ -8,27 +8,31 @@ int _parseFirstWeekday(String? s) {
   return v != null && v >= DateTime.monday && v <= DateTime.sunday ? v : DateTime.monday;
 }
 
+AppTheme _parseTheme(String? s) => AppTheme.values.where((t) => t.name == s).firstOrNull ?? AppTheme.system;
+
 PeriodKind _parseDefaultPeriod(String? s) => PeriodKind.values.where((k) => k.name == s).firstOrNull ?? PeriodKind.week;
 
 /// The display preferences, parsed from a `settings` snapshot (unknown
 /// values fall back to the defaults, like [SettingsRepo]).
 class Prefs {
-  const Prefs({this.firstWeekday = DateTime.monday, this.defaultPeriod = PeriodKind.week});
+  const Prefs({this.firstWeekday = DateTime.monday, this.defaultPeriod = PeriodKind.week, this.theme = AppTheme.system});
 
   factory Prefs.fromMap(Map<String, String> m) => Prefs(
         firstWeekday: _parseFirstWeekday(m[SettingsRepo._firstWeekday]),
         defaultPeriod: _parseDefaultPeriod(m[SettingsRepo._defaultPeriod]),
+        theme: _parseTheme(m[SettingsRepo._theme]),
       );
 
   final int firstWeekday;
   final PeriodKind defaultPeriod;
+  final AppTheme theme;
 
   @override
   bool operator ==(Object other) =>
-      other is Prefs && other.firstWeekday == firstWeekday && other.defaultPeriod == defaultPeriod;
+      other is Prefs && other.firstWeekday == firstWeekday && other.defaultPeriod == defaultPeriod && other.theme == theme;
 
   @override
-  int get hashCode => Object.hash(firstWeekday, defaultPeriod);
+  int get hashCode => Object.hash(firstWeekday, defaultPeriod, theme);
 }
 
 /// Typed access to the key/value `settings` table.
@@ -65,10 +69,7 @@ class SettingsRepo {
 
   Future<void> setDefaultPeriod(PeriodKind k) => _set(_defaultPeriod, k.name);
 
-  Future<AppTheme> theme() async {
-    final v = await _get(_theme);
-    return AppTheme.values.where((t) => t.name == v).firstOrNull ?? AppTheme.system;
-  }
+  Future<AppTheme> theme() async => _parseTheme(await _get(_theme));
 
   Future<void> setTheme(AppTheme t) => _set(_theme, t.name);
 

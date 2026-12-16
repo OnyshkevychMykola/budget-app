@@ -63,7 +63,7 @@ class _List extends StatelessWidget {
                 child: Icon(icon, color: Colors.white, size: 34),
               ),
               const SizedBox(height: 8),
-              Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: AppColors.text)),
+              Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: AppPalette.of(context).text)),
             ]),
           ),
         );
@@ -71,11 +71,11 @@ class _List extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 96),
       children: [
         const SizedBox(height: 24),
-        const Center(child: Text('Загалом:', style: TextStyle(fontSize: 22, color: AppColors.textSecondary))),
+        Center(child: Text('Загалом:', style: TextStyle(fontSize: 22, color: AppPalette.of(context).textSecondary))),
         Center(
           child: Text(
             formatMoney(s.totalInBase, s.baseCurrency),
-            style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w600, color: AppColors.text),
+            style: TextStyle(fontSize: 40, fontWeight: FontWeight.w600, color: AppPalette.of(context).text),
           ),
         ),
         if (s.missingRates.isNotEmpty)
@@ -107,7 +107,7 @@ class _List extends StatelessWidget {
           ),
         if (archived.isNotEmpty)
           ExpansionTile(
-            title: Text('Архів (${archived.length})', style: const TextStyle(color: AppColors.textSecondary)),
+            title: Text('Архів (${archived.length})', style: TextStyle(color: AppPalette.of(context).textSecondary)),
             children: [
               for (final a in archived)
                 ListTile(

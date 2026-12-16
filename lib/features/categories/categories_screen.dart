@@ -50,7 +50,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                 _Grid(active.data ?? const []),
                 if (arch.isNotEmpty)
                   ExpansionTile(
-                    title: Text('Архів (${arch.length})', style: const TextStyle(color: AppColors.textSecondary)),
+                    title: Text('Архів (${arch.length})', style: TextStyle(color: AppPalette.of(context).textSecondary)),
                     children: [_Grid(arch)],
                   ),
               ],

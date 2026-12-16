@@ -47,9 +47,9 @@ class TxnDetailsScreen extends ConsumerWidget {
   Widget _body(BuildContext context, WidgetRef ref, Txn t, Category? c, Account? a) {
     Widget label(String s) => Padding(
           padding: const EdgeInsets.only(top: 20, bottom: 6),
-          child: Text(s, style: const TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+          child: Text(s, style: TextStyle(fontSize: 16, color: AppPalette.of(context).textSecondary)),
         );
-    const value = TextStyle(fontSize: 20, color: AppColors.text);
+    final value = TextStyle(fontSize: 20, color: AppPalette.of(context).text);
     Widget iconRow(String icon, int color, String title) => Row(children: [
           CircleAvatar(radius: 20, backgroundColor: Color(color), child: Icon(iconFor(icon), color: Colors.white)),
           const SizedBox(width: 12),
@@ -66,9 +66,9 @@ class TxnDetailsScreen extends ConsumerWidget {
           Text(formatMoney(t.amountInAccountCurrency, t.accountCurrencyCode), style: value),
           if (t.amountInRealCurrency != null && t.realCurrencyCode != null) ...[
             const SizedBox(width: 8),
-            const Text('(', style: value),
+            Text('(', style: value),
             Text(formatMoney(t.amountInRealCurrency!, t.realCurrencyCode!), style: value),
-            const Text(')', style: value),
+            Text(')', style: value),
           ],
         ]),
         label('Рахунок'),
@@ -95,7 +95,7 @@ class TxnDetailsScreen extends ConsumerWidget {
         if (created != null)
           Text(
             'Створено ${two(created.day)}.${two(created.month)}.${created.year} о ${two(created.hour)}:${two(created.minute)}',
-            style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 16, color: AppPalette.of(context).textSecondary),
           ),
       ],
     );

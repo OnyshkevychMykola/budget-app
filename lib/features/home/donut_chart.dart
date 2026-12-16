@@ -32,7 +32,7 @@ class DonutChart extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   centerText,
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w500, color: AppColors.text),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w500, color: AppPalette.of(context).text),
                 ),
               ),
             ),

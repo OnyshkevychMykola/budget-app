@@ -72,7 +72,7 @@ class PeriodTabs extends ConsumerWidget {
                 child: Text(label,
                     style: TextStyle(
                         fontSize: 17,
-                        color: on ? AppColors.accentText : AppColors.textSecondary,
+                        color: on ? AppPalette.of(context).accentText : AppPalette.of(context).textSecondary,
                         fontWeight: on ? FontWeight.w600 : FontWeight.normal)),
               ),
             ),
@@ -115,18 +115,18 @@ class PeriodNavigator extends ConsumerWidget {
       SizedBox(
         width: 48,
         child: canMove
-            ? IconButton(icon: const Icon(Icons.chevron_left, color: AppColors.textSecondary), onPressed: () => n.shift(-1))
+            ? IconButton(icon: Icon(Icons.chevron_left, color: AppPalette.of(context).textSecondary), onPressed: () => n.shift(-1))
             : null,
       ),
       Expanded(
         child: Text(periodLabel(filter.kind, p),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, color: AppColors.text, decoration: TextDecoration.underline)),
+            style: TextStyle(fontSize: 18, color: AppPalette.of(context).text, decoration: TextDecoration.underline)),
       ),
       SizedBox(
         width: 48,
         child: showNext
-            ? IconButton(icon: const Icon(Icons.chevron_right, color: AppColors.textSecondary), onPressed: () => n.shift(1))
+            ? IconButton(icon: Icon(Icons.chevron_right, color: AppPalette.of(context).textSecondary), onPressed: () => n.shift(1))
             : null,
       ),
     ]);
@@ -151,7 +151,7 @@ class AccountPickerDialogState extends State<AccountPickerDialog> {
     final s = widget.summary;
     Widget option(String? uid, String title, String amount) => ListTile(
           selected: _sel == uid,
-          selectedColor: AppColors.accentText,
+          selectedColor: AppPalette.of(context).accentText,
           title: Text(title),
           subtitle: Text(amount),
           onTap: () => setState(() => _sel = uid),

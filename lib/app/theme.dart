@@ -13,17 +13,69 @@ abstract final class AppColors {
   static const error = Color(0xFFF4511E);
 }
 
-ThemeData buildTheme() {
+/// Colours that differ between the light and the dark theme.
+@immutable
+class AppPalette extends ThemeExtension<AppPalette> {
+  const AppPalette({
+    required this.text,
+    required this.textSecondary,
+    required this.background,
+    required this.card,
+    required this.accentText,
+  });
+
+  final Color text, textSecondary, background, card, accentText;
+
+  static const light = AppPalette(
+    text: AppColors.text,
+    textSecondary: AppColors.textSecondary,
+    background: AppColors.background,
+    card: AppColors.card,
+    accentText: AppColors.accentText,
+  );
+
+  static const dark = AppPalette(
+    text: Color(0xFFE9E7DF),
+    textSecondary: Color(0xFFA6A39B),
+    background: Color(0xFF1C1D1A),
+    card: Color(0xFF292A25),
+    accentText: Color(0xFF6CC79D),
+  );
+
+  static AppPalette of(BuildContext context) => Theme.of(context).extension<AppPalette>() ?? light;
+
+  @override
+  AppPalette copyWith({Color? text, Color? textSecondary, Color? background, Color? card, Color? accentText}) =>
+      AppPalette(
+        text: text ?? this.text,
+        textSecondary: textSecondary ?? this.textSecondary,
+        background: background ?? this.background,
+        card: card ?? this.card,
+        accentText: accentText ?? this.accentText,
+      );
+
+  @override
+  AppPalette lerp(AppPalette? other, double t) => t < 0.5 || other == null ? this : other;
+}
+
+ThemeData buildTheme(Brightness brightness) {
+  final p = brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
+    brightness: brightness,
     primary: AppColors.primary,
     secondary: AppColors.secondary,
-    surface: AppColors.background,
+    surface: p.background,
+    onSurface: p.text,
     error: AppColors.error,
   );
   return ThemeData(
+    brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.background,
+    extensions: [p],
+    scaffoldBackgroundColor: p.background,
+    canvasColor: p.background,
+    dialogTheme: DialogThemeData(backgroundColor: p.card),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
@@ -46,14 +98,14 @@ ThemeData buildTheme() {
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: AppColors.accentText, textStyle: const TextStyle(fontSize: 17)),
+      style: TextButton.styleFrom(foregroundColor: p.accentText, textStyle: const TextStyle(fontSize: 17)),
     ),
-    cardTheme: const CardThemeData(
-      color: AppColors.card,
+    cardTheme: CardThemeData(
+      color: p.card,
       elevation: 1,
-      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
     ),
-    textTheme: const TextTheme(bodyMedium: TextStyle(color: AppColors.text)),
+    textTheme: TextTheme(bodyMedium: TextStyle(color: p.text)),
   );
 }

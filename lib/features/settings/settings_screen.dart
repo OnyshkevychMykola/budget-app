@@ -15,6 +15,7 @@ import 'backup_screen.dart' show kBeforeRestoreName;
 import '../../providers.dart';
 
 const _weekdays = {DateTime.monday: 'Понеділок', DateTime.sunday: 'Неділя'};
+const _themes = {AppTheme.system: 'Системна', AppTheme.light: 'Світла', AppTheme.dark: 'Темна'};
 const _periods = {
   PeriodKind.day: 'День',
   PeriodKind.week: 'Тиждень',
@@ -41,7 +42,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(prefsProvider) ?? const Prefs();
     final repo = ref.watch(settingsRepoProvider);
-    const sub = TextStyle(color: AppColors.textSecondary);
+    final sub = TextStyle(color: AppPalette.of(context).textSecondary);
     return Scaffold(
       drawer: const AppDrawer(),
       appBar: AppBar(title: const Text('Налаштування')),
@@ -67,6 +68,14 @@ class SettingsScreen extends ConsumerWidget {
             if (v != null) await repo.setDefaultPeriod(v);
           },
         ),
+        ListTile(
+          title: const Text('Тема'),
+          subtitle: Text(_themes[prefs.theme]!, style: sub),
+          onTap: () async {
+            final v = await _choose(context, 'Тема', _themes);
+            if (v != null) await repo.setTheme(v);
+          },
+        ),
         const Divider(height: 1),
         ListTile(title: const Text('Курси валют'), onTap: () => context.push('/settings/rates')),
         ListTile(title: const Text('Імпорт з бекапу'), onTap: () => context.push('/import')),
@@ -84,7 +93,7 @@ class SettingsScreen extends ConsumerWidget {
           },
         ),
         const Divider(height: 1),
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(16),
           child: Text('Версія $kAppVersion', style: sub),
         ),

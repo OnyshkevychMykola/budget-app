@@ -162,18 +162,18 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
                 autofocus: !_isEdit,
                 textAlign: TextAlign.center,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: const TextStyle(fontSize: 40, color: AppColors.text),
+                style: TextStyle(fontSize: 40, color: AppPalette.of(context).text),
                 decoration: const InputDecoration(hintText: '0'),
               ),
             ),
             TextButton(
               onPressed: () => _pickCurrency(account.currencyCode, summary.baseCurrency),
               child: Text(CurrencyRegistry.of(currency).code.replaceFirst('ct:', ''),
-                  style: const TextStyle(fontSize: 32, color: AppColors.accentText)),
+                  style: TextStyle(fontSize: 32, color: AppPalette.of(context).accentText)),
             ),
             IconButton(
               tooltip: 'Калькулятор',
-              icon: const Icon(Icons.calculate_outlined, size: 32, color: AppColors.textSecondary),
+              icon: Icon(Icons.calculate_outlined, size: 32, color: AppPalette.of(context).textSecondary),
               onPressed: () async {
                 final v = await context.push<int?>(
                     '/calculator?currency=${Uri.encodeComponent(currency)}&value=${_parsedAmount(currency) ?? ''}');
@@ -182,16 +182,16 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
             ),
           ]),
           const SizedBox(height: 24),
-          const Text('Рахунок', style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
+          Text('Рахунок', style: TextStyle(color: AppPalette.of(context).textSecondary, fontSize: 16)),
           InkWell(
             onTap: () => _pickAccount(accounts),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(account.title, style: const TextStyle(color: AppColors.accentText, fontSize: 22)),
+              child: Text(account.title, style: TextStyle(color: AppPalette.of(context).accentText, fontSize: 22)),
             ),
           ),
           const SizedBox(height: 16),
-          const Text('Категорії', style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
+          Text('Категорії', style: TextStyle(color: AppPalette.of(context).textSecondary, fontSize: 16)),
           const SizedBox(height: 8),
           _CategoryGrid(
               type: _type,
@@ -292,7 +292,7 @@ class _DateChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Colors.white : AppColors.text;
+    final color = selected ? Colors.white : AppPalette.of(context).text;
     return InkWell(
       onTap: () => onTap(date),
       borderRadius: BorderRadius.circular(8),
@@ -393,7 +393,7 @@ class _CategoryTile extends StatelessWidget {
           Text(category.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 15, color: selected ? Colors.white : AppColors.text)),
+              style: TextStyle(fontSize: 15, color: selected ? Colors.white : AppPalette.of(context).text)),
         ]),
       ),
     );

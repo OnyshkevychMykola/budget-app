@@ -35,7 +35,7 @@ class _StartCardState extends ConsumerState<StartCard> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Ще немає рахунків', style: TextStyle(fontSize: 22, color: AppColors.text)),
+            Text('Ще немає рахунків', style: TextStyle(fontSize: 22, color: AppPalette.of(context).text)),
             const SizedBox(height: 32),
             FilledButton(onPressed: () => context.push('/import'), child: const Text('Імпортувати з бекапу')),
             const SizedBox(height: 12),

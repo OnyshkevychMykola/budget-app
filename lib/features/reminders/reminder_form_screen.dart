@@ -225,8 +225,8 @@ class _ReminderFormScreenState extends ConsumerState<ReminderFormScreen> {
         accounts.firstOrNull;
     if (account == null) return const Scaffold(body: Center(child: Text('Ще немає рахунків')));
     final category = ref.watch(categoriesByUidProvider).value?[_categoryUid];
-    const label = TextStyle(color: AppColors.textSecondary, fontSize: 16);
-    const value = TextStyle(color: AppColors.accentText, fontSize: 20);
+    final label = TextStyle(color: AppPalette.of(context).textSecondary, fontSize: 16);
+    final value = TextStyle(color: AppPalette.of(context).accentText, fontSize: 20);
 
     Widget field(String title, String text, VoidCallback onTap, {Key? key, Widget? trailing}) => InkWell(
           key: key,
@@ -286,12 +286,12 @@ class _ReminderFormScreenState extends ConsumerState<ReminderFormScreen> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Частота нагадування', style: label),
+                    Text('Частота нагадування', style: label),
                     const SizedBox(height: 4),
                     Text(kFrequencyLabels[_frequency]!, style: value),
                   ]),
                 ),
-                const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+                Icon(Icons.arrow_drop_down, color: AppPalette.of(context).textSecondary),
               ]),
             ),
           ),
@@ -339,7 +339,7 @@ class _ReminderFormScreenState extends ConsumerState<ReminderFormScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(CurrencyRegistry.of(account.currencyCode).code.replaceFirst('ct:', ''),
-                  style: const TextStyle(fontSize: 20, color: AppColors.accentText)),
+                  style: TextStyle(fontSize: 20, color: AppPalette.of(context).accentText)),
             ),
           ]),
           if (_isEdit) ...[

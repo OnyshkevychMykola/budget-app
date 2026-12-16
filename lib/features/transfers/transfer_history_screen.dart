@@ -52,15 +52,15 @@ class TransferHistoryScreen extends ConsumerWidget {
                 ),
               ),
               if (list.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(48),
                   child: Text('За вибраний період не було переказів',
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: AppColors.textSecondary)),
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: AppPalette.of(context).textSecondary)),
                 ),
               for (final d in keys) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(28, 12, 16, 4),
-                  child: Text(dayHeader(d), style: const TextStyle(fontSize: 17, color: AppColors.textSecondary)),
+                  child: Text(dayHeader(d), style: TextStyle(fontSize: 17, color: AppPalette.of(context).textSecondary)),
                 ),
                 for (final t in days[d]!) _row(context, ref, t, accounts),
               ],
@@ -72,12 +72,12 @@ class TransferHistoryScreen extends ConsumerWidget {
   }
 
   Widget _row(BuildContext context, WidgetRef ref, Transfer t, Map<String, Account> accounts) {
-    const big = TextStyle(fontSize: 18, color: AppColors.text);
+    final big = TextStyle(fontSize: 18, color: AppPalette.of(context).text);
     if (t.fromAccountUid == null) {
       return ListTile(
-        leading: const CircleAvatar(
+        leading: CircleAvatar(
           backgroundColor: Colors.transparent,
-          child: Icon(Icons.monetization_on_outlined, color: AppColors.text, size: 32),
+          child: Icon(Icons.monetization_on_outlined, color: AppPalette.of(context).text, size: 32),
         ),
         title: Text(accounts[t.toAccountUid]?.title ?? '', style: big),
         subtitle: const Text('Початковий баланс'),
@@ -89,7 +89,7 @@ class TransferHistoryScreen extends ConsumerWidget {
         ? formatMoney(t.fromAmount, t.fromCurrencyCode)
         : '${formatMoney(t.toAmount, t.toCurrencyCode)} ← ${formatMoney(t.fromAmount, t.fromCurrencyCode)}';
     return ListTile(
-      leading: const Icon(Icons.arrow_downward, color: AppColors.text),
+      leading: Icon(Icons.arrow_downward, color: AppPalette.of(context).text),
       title: Text(accounts[t.fromAccountUid]?.title ?? '', style: big),
       subtitle: Text(accounts[t.toAccountUid]?.title ?? '', style: big),
       trailing: Text(amount, style: big),

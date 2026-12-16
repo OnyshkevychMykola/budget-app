@@ -137,7 +137,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isEdit && !_loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    const label = TextStyle(fontSize: 16, color: AppColors.textSecondary);
+    final label = TextStyle(fontSize: 16, color: AppPalette.of(context).textSecondary);
     const hint = TextStyle(fontSize: 15, color: AppColors.error);
     final titleMissing = _tried && _title.text.trim().isEmpty;
     final colorMissing = _tried && _color == null;
@@ -162,11 +162,11 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
               TextButton(
                 onPressed: _pickCurrency,
                 child: Text(_currency.replaceFirst('ct:', ''),
-                    style: const TextStyle(fontSize: 30, color: AppColors.accentText)),
+                    style: TextStyle(fontSize: 30, color: AppPalette.of(context).accentText)),
               ),
             ]),
           const SizedBox(height: 16),
-          const Text('Назва рахунку', style: label),
+          Text('Назва рахунку', style: label),
           TextField(
             key: const Key('title'),
             controller: _title,
@@ -178,7 +178,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 20),
-          const Text('Значки', style: label),
+          Text('Значки', style: label),
           const SizedBox(height: 8),
           Wrap(spacing: 10, runSpacing: 10, children: [
             for (final k in kAccountIcons)
@@ -205,7 +205,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
           ]),
           const SizedBox(height: 20),
           Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            const Text('Колір', style: label),
+            Text('Колір', style: label),
             if (colorMissing) const Text('Виберіть колір рахунку', style: hint),
           ]),
           const SizedBox(height: 8),

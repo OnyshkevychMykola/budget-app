@@ -123,7 +123,7 @@ class _Home extends ConsumerWidget {
                           alignment: Alignment.centerRight,
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Text('${r.share.percent}%',
-                                style: const TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+                                style: TextStyle(fontSize: 16, color: AppPalette.of(context).textSecondary)),
                             const SizedBox(width: 12),
                             Text(formatMoney(r.share.amount, d.baseCurrency),
                                 style: TextStyle(fontSize: 17, color: over(r) ? AppColors.error : null)),
@@ -137,7 +137,7 @@ class _Home extends ConsumerWidget {
                       : Align(
                           alignment: Alignment.centerRight,
                           child: Text('з ${formatMoney(limit(r)!, d.baseCurrency)}',
-                              style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                              style: TextStyle(fontSize: 14, color: AppPalette.of(context).textSecondary)),
                         ),
                   onTap: r.category == null
                       ? null
@@ -178,10 +178,10 @@ class _Chart extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFFCDD5D2), width: 2),
           ),
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.all(16),
             child: Text('Почніть додавати транзакції, щоб переглянути статистику',
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 17, color: AppColors.text)),
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 17, color: AppPalette.of(context).text)),
           ),
         )
       else

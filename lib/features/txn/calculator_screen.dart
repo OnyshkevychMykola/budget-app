@@ -72,7 +72,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 child: Center(
                   child: Text(k,
                       style: TextStyle(
-                          fontSize: 32, color: eq ? AppColors.text : AppColors.accentText, fontWeight: FontWeight.w500)),
+                          fontSize: 32, color: eq ? AppPalette.of(context).text : AppPalette.of(context).accentText, fontWeight: FontWeight.w500)),
                 ),
               ),
             ),
@@ -97,11 +97,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(_expr.isEmpty ? '0' : _expr, style: const TextStyle(fontSize: 22, color: AppColors.textSecondary)),
+              Text(_expr.isEmpty ? '0' : _expr, style: TextStyle(fontSize: 22, color: AppPalette.of(context).textSecondary)),
               Container(
                 key: const Key('calc-result'),
                 child: Text(_result == null ? '0' : formatPlain(_result!, widget.currencyCode),
-                    style: const TextStyle(fontSize: 56, color: AppColors.text)),
+                    style: TextStyle(fontSize: 56, color: AppPalette.of(context).text)),
               ),
             ]),
           ),

@@ -51,11 +51,11 @@ class RemindersScreen extends ConsumerWidget {
           final list = snap.data;
           if (list == null) return const Center(child: CircularProgressIndicator());
           if (list.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(AppIcons.repeat, size: 96, color: AppColors.textSecondary),
+                Icon(AppIcons.repeat, size: 96, color: AppPalette.of(context).textSecondary),
                 SizedBox(height: 16),
-                Text('Додайте регулярний платіж', style: TextStyle(fontSize: 18, color: AppColors.textSecondary)),
+                Text('Додайте регулярний платіж', style: TextStyle(fontSize: 18, color: AppPalette.of(context).textSecondary)),
               ]),
             );
           }
@@ -93,16 +93,16 @@ class _ReminderTile extends StatelessWidget {
       onTap: () => context.push('/reminders/${r.uid}/edit'),
       leading: CircleAvatar(
         radius: 24,
-        backgroundColor: c != null ? Color(c.color) : AppColors.textSecondary,
+        backgroundColor: c != null ? Color(c.color) : AppPalette.of(context).textSecondary,
         child: Icon(c != null ? iconFor(c.icon) : AppIcons.repeat, color: Colors.white),
       ),
       title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (amount != null && currency != null)
           Text(formatMoney(amount, currency),
-              style: TextStyle(color: r.type == 'Income' ? AppColors.primary : AppColors.text)),
+              style: TextStyle(color: r.type == 'Income' ? AppColors.primary : AppPalette.of(context).text)),
         Text(next != null ? 'наступний: ${dmy(next!)}' : 'завершено',
-            style: const TextStyle(color: AppColors.textSecondary)),
+            style: TextStyle(color: AppPalette.of(context).textSecondary)),
       ]),
       trailing: Switch(value: r.enabled, onChanged: onEnabled),
     );

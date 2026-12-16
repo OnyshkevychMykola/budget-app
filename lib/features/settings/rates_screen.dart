@@ -107,7 +107,7 @@ class _RatesScreenState extends ConsumerState<RatesScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   'Оновлено ${DateFormat("dd.MM.yyyy 'о' HH:mm").format(updated.toLocal())}',
-                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 14, color: AppPalette.of(context).textSecondary),
                 ),
               ),
             for (final r in list)

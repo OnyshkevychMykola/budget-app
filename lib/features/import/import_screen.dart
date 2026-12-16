@@ -86,10 +86,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           if (_result != null) ..._resultView(_result!) else if (_preview != null) ..._previewView(_preview!)
           else ...[
             const SizedBox(height: 24),
-            const Text(
+            Text(
               'Виберіть файл .mmbackup, експортований зі старого застосунку '
               '(Налаштування → Дані та зберігання → Резервне копіювання).',
-              style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 16, color: AppPalette.of(context).textSecondary),
             ),
           ],
           const SizedBox(height: 24),
@@ -131,7 +131,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       if (r.mismatches.isNotEmpty)
         MismatchCard(mismatches: r.mismatches)
       else
-        const Text('Баланси збігаються зі старим застосунком.', style: TextStyle(color: AppColors.accentText)),
+        Text('Баланси збігаються зі старим застосунком.', style: TextStyle(color: AppPalette.of(context).accentText)),
       const SizedBox(height: 8),
       if (summary != null) ...[
         for (final (a, balance) in summary.accounts)

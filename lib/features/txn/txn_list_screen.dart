@@ -121,17 +121,17 @@ class _TxnListScreenState extends ConsumerState<TxnListScreen> {
                 child: Row(children: [
                   Expanded(
                     child: Text('Загалом: ${formatMoney(total, summary?.baseCurrency ?? 'UAH')}',
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.text)),
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppPalette.of(context).text)),
                   ),
                   IconButton(
                     tooltip: 'Фільтр',
                     icon: Icon(Icons.filter_alt_outlined,
-                        color: _onlyCategories.isEmpty ? AppColors.textSecondary : AppColors.accentText),
+                        color: _onlyCategories.isEmpty ? AppPalette.of(context).textSecondary : AppPalette.of(context).accentText),
                     onPressed: () => _filter(categories.values.where((c) => c.type == f.type).toList()),
                   ),
                   PopupMenuButton<bool>(
                     tooltip: 'Сортування',
-                    icon: const Icon(Icons.sort, color: AppColors.textSecondary),
+                    icon: Icon(Icons.sort, color: AppPalette.of(context).textSecondary),
                     onSelected: (v) => setState(() => _byAmount = v),
                     itemBuilder: (_) => const [
                       PopupMenuItem(value: false, child: Text('За датою')),
@@ -141,10 +141,10 @@ class _TxnListScreenState extends ConsumerState<TxnListScreen> {
                 ]),
               ),
               if (shown.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(48),
                   child: Text('За вибраний період не було транзакцій',
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: AppColors.textSecondary)),
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: AppPalette.of(context).textSecondary)),
                 )
               else
                 TxnRows(txns: shown, categories: categories, accounts: accounts, byAmount: _byAmount),

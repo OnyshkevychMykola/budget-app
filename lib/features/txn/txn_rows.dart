@@ -47,9 +47,9 @@ class TxnRows extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(28, 16, 16, 8),
             child: Text(
               dayHeader(d),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
-                color: AppColors.textSecondary,
+                color: AppPalette.of(context).textSecondary,
               ),
             ),
           ),
@@ -97,7 +97,7 @@ class TxnRows extends StatelessWidget {
       ),
       trailing: Text(
         formatMoney(t.amountInAccountCurrency, t.accountCurrencyCode),
-        style: const TextStyle(fontSize: 18, color: AppColors.text),
+        style: TextStyle(fontSize: 18, color: AppPalette.of(context).text),
       ),
       onTap: () => context.push('/tx/${t.uid}'),
     );

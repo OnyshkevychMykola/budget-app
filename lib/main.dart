@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/router.dart';
 import 'core/period/period.dart';
 import 'data/repo/reminders_repo.dart';
+import 'data/repo/settings_repo.dart';
 import 'app/theme.dart';
 import 'providers.dart';
 
@@ -68,14 +69,20 @@ class _ObrBudgetAppState extends State<ObrBudgetApp> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
+    return Consumer(builder: (context, ref, _) => MaterialApp.router(
       title: 'ObrBudget',
-      theme: buildTheme(),
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: switch (ref.watch(prefsProvider)?.theme ?? AppTheme.system) {
+        AppTheme.light => ThemeMode.light,
+        AppTheme.dark => ThemeMode.dark,
+        AppTheme.system => ThemeMode.system,
+      },
       routerConfig: _router,
       debugShowCheckedModeBanner: false,
       locale: const Locale('uk'),
       supportedLocales: const [Locale('uk')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    );
+    ));
   }
 }

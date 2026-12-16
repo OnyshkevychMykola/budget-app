@@ -146,7 +146,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
             for (final k in kCategoryIconKeys)
               IconButton(
                 key: Key('all-icon-$k'),
-                icon: Icon(iconFor(k), size: 30, color: AppColors.text),
+                icon: Icon(iconFor(k), size: 30, color: AppPalette.of(context).text),
                 onPressed: () => Navigator.pop(ctx, k),
               ),
           ],
@@ -159,7 +159,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isEdit && !_loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    const label = TextStyle(fontSize: 16, color: AppColors.textSecondary);
+    final label = TextStyle(fontSize: 16, color: AppPalette.of(context).textSecondary);
     final titleMissing = _tried && _title.text.trim().isEmpty;
     final inline = kCategoryIconKeys.take(_inlineIcons).toList();
     if (!inline.contains(_icon)) inline.add(_icon);
@@ -169,7 +169,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
-          const Text('Назва категорії', style: label),
+          Text('Назва категорії', style: label),
           TextField(
             key: const Key('title'),
             controller: _title,
@@ -182,7 +182,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
           ),
           if (!_isEdit) ...[
             const SizedBox(height: 20),
-            const Text('Тип', style: label),
+            Text('Тип', style: label),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               ChoiceChip(
@@ -192,7 +192,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
             ]),
           ],
           const SizedBox(height: 20),
-          const Text('Плановані витрати', style: label),
+          Text('Плановані витрати', style: label),
           Row(children: [
             Expanded(
               child: TextField(
@@ -204,10 +204,10 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            const Text('UAH на місяць', style: label),
+            Text('UAH на місяць', style: label),
           ]),
           const SizedBox(height: 20),
-          const Text('Значки', style: label),
+          Text('Значки', style: label),
           const SizedBox(height: 8),
           Wrap(spacing: 10, runSpacing: 10, children: [
             for (final k in inline) _iconTile(k),
@@ -223,7 +223,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
             ),
           ]),
           const SizedBox(height: 20),
-          const Text('Колір', style: label),
+          Text('Колір', style: label),
           const SizedBox(height: 8),
           Wrap(spacing: 10, runSpacing: 10, children: [
             for (final (i, c) in kCategoryColors.indexed)

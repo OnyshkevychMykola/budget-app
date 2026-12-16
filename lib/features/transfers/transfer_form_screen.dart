@@ -148,7 +148,7 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
     final byUid = {for (final a in summary.allAccounts) a.uid: a};
     final from = byUid[_fromUid], to = byUid[_toUid];
     final differ = from != null && to != null && from.currencyCode != to.currencyCode;
-    const label = TextStyle(fontSize: 16, color: AppColors.textSecondary);
+    final label = TextStyle(fontSize: 16, color: AppPalette.of(context).textSecondary);
 
     Widget accountField(String caption, Account? a, ValueChanged<String> onPick) => InkWell(
           onTap: () async {
@@ -173,10 +173,10 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
               Text(caption, style: label),
               const SizedBox(height: 4),
               Text(a?.title ?? 'Не вибрано',
-                  style: TextStyle(fontSize: 20, color: a == null ? AppColors.textSecondary : AppColors.accentText)),
+                  style: TextStyle(fontSize: 20, color: a == null ? AppPalette.of(context).textSecondary : AppPalette.of(context).accentText)),
               if (a != null)
                 Text(formatMoney(summary.allBalances[a.uid] ?? 0, a.currencyCode),
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: AppPalette.of(context).textSecondary)),
             ]),
           ),
         );
@@ -194,7 +194,7 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            Text(currency.replaceFirst('ct:', ''), style: const TextStyle(fontSize: 24, color: AppColors.accentText)),
+            Text(currency.replaceFirst('ct:', ''), style: TextStyle(fontSize: 24, color: AppPalette.of(context).accentText)),
           ],
         );
 
@@ -216,21 +216,21 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
             _prefill(from, byUid[uid]);
           }),
           const SizedBox(height: 12),
-          const Text('Сума переказу', style: label),
+          Text('Сума переказу', style: label),
           amountField(const Key('fromAmount'), _from, from?.currencyCode ?? 'UAH',
               onChanged: (_) => setState(() => _prefill(from, to))),
           if (differ) ...[
             const SizedBox(height: 16),
-            const Text('Сума зарахування', style: label),
+            Text('Сума зарахування', style: label),
             amountField(const Key('toAmount'), _to, to.currencyCode, onChanged: (_) => _toEdited = true),
           ],
           const SizedBox(height: 16),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Дата', style: label),
+            title: Text('Дата', style: label),
             subtitle: Text(dateChipLabel(_date, ref.read(todayProvider)()) == 'сьогодні'
                 ? 'Сьогодні, ${dayHeader(_date)}'
-                : dayHeader(_date), style: const TextStyle(fontSize: 18, color: AppColors.text)),
+                : dayHeader(_date), style: TextStyle(fontSize: 18, color: AppPalette.of(context).text)),
             trailing: const Icon(Icons.calendar_month_outlined, color: AppColors.primary),
             onTap: () async {
               final now = ref.read(todayProvider)();
