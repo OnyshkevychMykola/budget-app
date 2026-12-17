@@ -92,7 +92,8 @@ void main() {
   testWidgets('settings lead to Синхронізація; registering uploads local data', (t) async {
     await open(t, location: '/settings', seed: () => seedAccount(db, 'card', 'UAH', title: 'Картка'));
     expect(find.text('Синхронізація'), findsOneWidget);
-    expect(find.text('Вимкнено'), findsOneWidget);
+    expect(find.descendant(of: find.widgetWithText(ListTile, 'Синхронізація'), matching: find.text('Вимкнено')),
+        findsOneWidget);
     await tap(t, find.text('Синхронізація'));
     expect(find.textContaining('Один обліковий запис на всю сім'), findsOneWidget);
     await signIn(t, 'new@x.ua', 'secret3', button: "Створити обліковий запис сім'ї");
