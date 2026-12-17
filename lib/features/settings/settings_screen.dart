@@ -82,6 +82,11 @@ class SettingsScreen extends ConsumerWidget {
           subtitle: Text(ref.watch(syncControllerProvider).user?.email ?? 'Вимкнено', style: sub),
           onTap: () => context.push('/settings/sync'),
         ),
+        ListTile(
+          title: const Text('ШІ-помічник'),
+          subtitle: Text(ref.watch(aiEnabledProvider) ? 'Увімкнено' : 'Вимкнено', style: sub),
+          onTap: () => context.push('/settings/ai'),
+        ),
         ListTile(title: const Text('Курси валют'), onTap: () => context.push('/settings/rates')),
         ListTile(title: const Text('Імпорт з бекапу'), onTap: () => context.push('/import')),
         ListTile(title: const Text('Резервна копія'), onTap: () => context.push('/settings/backup')),

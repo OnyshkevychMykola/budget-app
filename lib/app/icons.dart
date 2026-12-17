@@ -8,6 +8,7 @@ abstract final class AppIcons {
   static const arrowUUpLeft = IconData(0xe08a, fontFamily: _family);
   static const repeat = IconData(0xe3f6, fontFamily: _family);
   static const gear = IconData(0xe270, fontFamily: _family);
+  static const sparkle = IconData(0xe6a2, fontFamily: _family);
   static const graduationCap = IconData(0xe62c, fontFamily: _family);
   static const student = IconData(0xe73e, fontFamily: _family);
   static const personSimpleSki = IconData(0xe71c, fontFamily: _family);

@@ -9,6 +9,7 @@ import '../../core/money/currency.dart';
 import '../../core/money/money_format.dart';
 import '../../core/period/labels.dart';
 import '../../core/period/period.dart';
+import '../../data/ai/ai_entry.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repo/txn_repo.dart';
 import '../../providers.dart';
@@ -16,8 +17,11 @@ import '../home/filter_widgets.dart';
 
 /// Add / edit a transaction (UI-SPEC §3.3, §3A «Форма транзакції»).
 class TxnFormScreen extends ConsumerStatefulWidget {
-  const TxnFormScreen({super.key, this.editUid, this.initialType = 'Expense', this.accountUid});
+  const TxnFormScreen({super.key, this.editUid, this.initialType = 'Expense', this.accountUid, this.prefill});
   final String? editUid;
+
+  /// From «Швидке введення»: fields the assistant filled in.
+  final TxnPrefill? prefill;
   final String initialType;
   final String? accountUid;
 
@@ -42,12 +46,25 @@ class _TxnFormScreenState extends ConsumerState<TxnFormScreen> {
     _date = isoDate(ref.read(todayProvider)());
     _accountUid = widget.accountUid;
     _amount.addListener(() => setState(() {}));
+    final p = widget.prefill;
+    if (p != null) {
+      _currency = p.currencyCode;
+      _categoryUid = p.categoryUid;
+      if (p.date != null) _date = p.date!;
+      if (p.comment != null) _comment.text = p.comment!;
+      if (p.amount != null) _amount.text = formatPlain(p.amount!, p.currencyCode ?? _prefillCurrency(p));
+    }
     if (widget.editUid != null) {
       _load(widget.editUid!);
     } else if (_accountUid == null) {
       _defaultAccount();
     }
   }
+
+  /// The currency the assistant's amount was read in when it named none.
+  String _prefillCurrency(TxnPrefill p) =>
+      ref.read(balancesProvider).value?.allAccounts.where((a) => a.uid == p.accountUid).firstOrNull?.currencyCode ??
+      'UAH';
 
   /// Like the old app: preselect the account of the latest transaction.
   Future<void> _defaultAccount() async {

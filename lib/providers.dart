@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'data/ai/ai_key_store.dart';
 import 'data/db/app_database.dart';
 import 'data/repo/accounts_repo.dart';
 import 'data/repo/categories_repo.dart';
@@ -82,5 +83,13 @@ final keyStoreProvider = Provider<KeyStore>((ref) => const SecureKeyStore());
 /// Password → key; tests use cheap parameters.
 final keyDerivationProvider =
     Provider<Future<List<int>> Function(String password, String household)>((ref) => deriveKeyInBackground);
+
+final aiKeyStoreProvider = Provider<AiKeyStore>((ref) => const SecureAiKeyStore());
+final aiKeyProvider = FutureProvider<String?>((ref) => ref.watch(aiKeyStoreProvider).read());
+final aiEnabledProvider = Provider<bool>((ref) => ref.watch(settingsProvider).value?['ai.enabled'] == '1');
+
+/// The «✨» button shows only when the assistant is on and a key is stored.
+final aiReadyProvider =
+    Provider<bool>((ref) => ref.watch(aiEnabledProvider) && (ref.watch(aiKeyProvider).value ?? '').isNotEmpty);
 
 final syncControllerProvider = NotifierProvider<SyncController, SyncState>(SyncController.new);

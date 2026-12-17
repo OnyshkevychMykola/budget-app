@@ -24,7 +24,8 @@ class TxnPrefill {
   final String type;
   final String? accountUid, categoryUid, currencyCode, date, comment;
 
-  /// Minor units of [currencyCode] (or of the account's currency when null).
+  /// Only when the phrase names a currency; otherwise the account's.
+  /// [amount] is in minor units of [currencyCode] or of the account's currency.
   final int? amount;
 }
 
@@ -151,7 +152,9 @@ class AiEntryService {
     final account = accounts.where((a) => a.title.toLowerCase() == norm(f['account'])).firstOrNull;
     final category =
         categories.where((c) => c.type == type && c.title.toLowerCase() == norm(f['category'])).firstOrNull;
-    final currency = (f['currency'] as String?)?.trim().toUpperCase() ?? account?.currencyCode ?? 'UAH';
+    final named = (f['currency'] as String?)?.trim().toUpperCase();
+    final explicit = named == null || named.isEmpty ? null : named;
+    final currency = explicit ?? account?.currencyCode ?? 'UAH';
     int? amount;
     try {
       final v = parseMoney((f['amount'] as String? ?? '').replaceAll(RegExp(r'\s'), ''), currency);
@@ -165,7 +168,7 @@ class AiEntryService {
       type: type,
       accountUid: account?.uid,
       categoryUid: category?.uid,
-      currencyCode: currency,
+      currencyCode: explicit,
       amount: amount,
       date: date != null && _isoDay.hasMatch(date) ? date : null,
       comment: comment == null || comment.isEmpty ? null : comment,

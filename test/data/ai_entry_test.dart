@@ -78,7 +78,7 @@ void main() {
     expect(p.accountUid, 'card');
     expect(p.categoryUid, 'cafe');
     expect(p.amount, 120050);
-    expect(p.currencyCode, 'UAH');
+    expect(p.currencyCode, isNull, reason: 'no currency named: the account decides');
     expect(p.date, '2026-12-07');
     expect(p.comment, 'обід');
   });

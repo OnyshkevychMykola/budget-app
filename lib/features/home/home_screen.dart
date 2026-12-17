@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/ai/ai_entry.dart';
+import 'ai_entry_dialog.dart';
 import '../../app/app_drawer.dart';
 import '../../app/icons.dart';
 import '../../app/theme.dart';
@@ -66,6 +68,15 @@ class _Home extends ConsumerWidget {
           ),
         ),
         actions: [
+          if (ref.watch(aiReadyProvider))
+            IconButton(
+              tooltip: 'Швидке введення',
+              icon: const Icon(AppIcons.sparkle),
+              onPressed: () async {
+                final p = await showDialog<TxnPrefill>(context: context, builder: (_) => const AiEntryDialog());
+                if (p != null && context.mounted) context.push('/tx/new', extra: p);
+              },
+            ),
           IconButton(
             tooltip: 'Транзакції',
             icon: const Icon(AppIcons.receipt),

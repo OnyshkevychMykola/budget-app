@@ -73,6 +73,9 @@ class SettingsRepo {
 
   Future<void> setTheme(AppTheme t) => _set(_theme, t.name);
 
+  /// Local only (the settings table is never synced).
+  Future<void> setAiEnabled(bool on) => _set('ai.enabled', on ? '1' : '0');
+
   Future<String?> pinHash() => _get(_pinHash);
 
   Future<String?> pinSalt() => _get(_pinSalt);
